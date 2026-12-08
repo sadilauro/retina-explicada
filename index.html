@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Retina explicada 3D</title>
+<meta name="description" content="Explicaciones animadas de enfermedades y tratamientos de la retina, para acompañar la conversación en la consulta.">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Retina">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--accent:#0071e3;--r:22px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);-webkit-text-size-adjust:100%}
+body{min-height:100dvh}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* ---------- inicio ---------- */
+#inicio{max-width:1180px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#inicio h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.025em;margin:0 0 6px;font-weight:700}
+#inicio .sub{font-size:clamp(17px,2vw,21px);color:var(--muted);margin:0 0 8px;max-width:40em;line-height:1.4}
+#inicio h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:34px 0 14px}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.tarjeta{background:var(--card);border-radius:var(--r);padding:14px 14px 18px;text-align:left;display:block;width:100%;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.05);transition:transform .35s var(--ease),box-shadow .35s var(--ease);
+  animation:sube .7s var(--ease) both;animation-delay:calc(var(--i)*55ms)}
+.tarjeta:hover{transform:translateY(-4px);box-shadow:0 2px 4px rgba(0,0,0,.05),0 14px 34px rgba(0,0,0,.1)}
+.tarjeta:active{transform:scale(.98)}
+.tarjeta canvas{display:block;width:100%;aspect-ratio:10/7;border-radius:14px;background:#fbfbfd}
+.tarjeta b{display:block;font-size:21px;letter-spacing:-.01em;margin:14px 6px 4px}
+.tarjeta span{display:block;font-size:15px;color:var(--muted);line-height:1.35;margin:0 6px}
+@keyframes sube{from{opacity:0;transform:translateY(22px)}}
+.pie{margin:40px 0 0;font-size:14px;color:var(--muted);line-height:1.5;max-width:46em}
+
+/* ---------- tema ---------- */
+#tema{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto auto;gap:10px;background:var(--bg);
+  padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#barra{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+#barra .tit{font-weight:600;font-size:17px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#barra button{font-size:17px;color:var(--accent);padding:8px 6px;font-weight:500;white-space:nowrap}
+#b-inicio{justify-self:start}#b-rep{justify-self:end}
+#lienzo-caja{position:relative;min-height:0;display:grid;place-items:center}
+#lienzo-caja>canvas{grid-area:1/1;display:block;border-radius:var(--r)}
+#gl{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06)}
+#lienzo{touch-action:none;cursor:grab}#lienzo:active{cursor:grabbing}
+#texto{text-align:center;padding:2px 8px 0;min-height:7.2em;display:flex;flex-direction:column;justify-content:center}
+#texto h2{font-size:clamp(26px,4.2vw,40px);letter-spacing:-.02em;margin:0 0 8px;line-height:1.12;text-wrap:balance}
+#texto p{font-size:clamp(19px,2.6vw,25px);line-height:1.35;color:#3a3a3c;margin:0 auto;max-width:30em;text-wrap:pretty}
+#texto.cambia h2,#texto.cambia p{animation:entra .6s var(--ease) both}
+#texto.cambia p{animation-delay:.12s}
+@keyframes entra{from{opacity:0;transform:translateY(14px)}}
+#nav{display:grid;grid-template-columns:1fr auto 1.6fr;gap:12px;align-items:center;max-width:760px;width:100%;margin:0 auto}
+#nav button{height:clamp(56px,9dvh,76px);border-radius:18px;font-size:20px;font-weight:600;background:#e8e8ed;transition:transform .2s var(--ease),background .2s}
+#nav button:active{transform:scale(.97)}
+#nav button:disabled{opacity:.35}
+#b-sig{background:var(--accent)!important;color:#fff}
+#puntos{display:flex;gap:7px;justify-content:center;padding:0 4px}
+#puntos i{cursor:pointer;width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .3s,transform .3s}
+#puntos i.on{background:var(--accent);transform:scale(1.25)}
+/* vertical (móvil y tablet de pie): el dibujo baja hasta tocar el texto */
+@media (orientation:portrait){#lienzo-caja{place-items:end center}#texto{justify-content:flex-start;min-height:8.6em;padding-top:8px}}
+/* móvil apaisado: dibujo a la izquierda, texto y botones a la derecha */
+@media (orientation:landscape) and (max-height:560px){
+  #tema{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:16px}
+  #barra{grid-column:1/3}
+  #lienzo-caja{grid-row:2/4}
+  #texto{min-height:0;text-align:left;padding:0}
+  #texto p{margin:0}
+  #texto h2{font-size:24px}#texto p{font-size:17px}
+  #nav button{height:52px;font-size:17px}
+}
+</style>
+</head>
+<body>
+<main id="inicio">
+  <h1>Retina explicada</h1>
+  <p class="sub">Animaciones para acompañar la explicación en la consulta. Toque un tema y avance paso a paso.</p>
+  <div id="grupos"></div>
+  <p class="pie">Material educativo para usar junto a su oftalmólogo. No sirve para diagnosticar ni sustituye una revisión. No recoge ni guarda ningún dato.</p>
+</main>
+
+<section id="tema" hidden>
+  <div id="barra"><button id="b-inicio">‹ Temas</button><div class="tit" id="t-tit"></div><button id="b-rep">Repetir</button></div>
+  <div id="lienzo-caja"><canvas id="gl"></canvas><canvas id="lienzo" aria-label="Animación"></canvas></div>
+  <div id="texto"><h2 id="t-h"></h2><p id="t-p"></p></div>
+  <div id="nav"><button id="b-ant">‹ Atrás</button><div id="puntos"></div><button id="b-sig">Siguiente ›</button></div>
+</section>
+
+<script>
+'use strict';
+/* =====================================================================
+   Utilidades de dibujo (lienzo virtual de 1000 × 700)
+   ===================================================================== */
+const W=1000,H=700,PI=Math.PI,F='-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif';
+const rn=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const gs=(x,c,w)=>Math.exp(-(((x-c)/w)**2));
+const cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
+const lp=(a,b,k)=>a+(b-a)*k;
+const st=(v,i,n)=>cl(v*n-i);                       // aparición escalonada del elemento i de n
+const K={vit:'#e3f0fa',ret:'#f6c3ad',retB:'#e58f76',cor:'#cf5a44',corV:'#a93a2a',epr:'#7b4b2c',foto:'#d77f9a',
+  liq:'#f6dc86',san:'#b3261b',far:'#0071e3',drus:'#f2c94c',escl:'#d9d0c3',cornea:'#8fc1e8',tinta:'#1d1d1f',gris:'#8e8e93'};
+
+function punto(g,x,y,r,c,a=1){if(a<=.01||r<=0)return;g.globalAlpha=a;g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1}
+function linea(g,pts,c,w,a=1){if(a<=.01||pts.length<2)return;g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke();g.globalAlpha=1}
+function relleno(g,pts,c,a=1){if(a<=.01)return;g.globalAlpha=a;g.fillStyle=c;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.closePath();g.fill();g.globalAlpha=1}
+/* primera fracción f (0..1) de una polilínea, medida por longitud: sirve para «dibujar» vasos, rayos y agujas */
+function parcial(pts,f){if(f>=1)return pts;if(f<=0)return[];let L=0;const d=[0];for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);d.push(L)}
+  const o=[pts[0]],m=f*L;for(let i=1;i<pts.length;i++){if(d[i]<=m)o.push(pts[i]);else{const k=(m-d[i-1])/(d[i]-d[i-1]);o.push([lp(pts[i-1][0],pts[i][0],k),lp(pts[i-1][1],pts[i][1],k)]);break}}return o}
+function bez(P,t){const u=1-t;return[u*u*u*P[0][0]+3*u*u*t*P[1][0]+3*u*t*t*P[2][0]+t*t*t*P[3][0],u*u*u*P[0][1]+3*u*u*t*P[1][1]+3*u*t*t*P[2][1]+t*t*t*P[3][1]]}
+function curva(P,n=40,ond=0){const o=[];for(let i=0;i<=n;i++){const t=i/n,[x,y]=bez(P,t);if(ond){const[a,b]=bez(P,Math.min(1,t+.01)),dx=a-x,dy=b-y,l=Math.hypot(dx,dy)||1,s=ond*Math.sin(i*1.25)*Math.min(1,t*4);o.push([x-dy/l*s,y+dx/l*s])}else o.push([x,y])}return o}
+let ROT=null;
+function rotulo(g,a,txt,x,y,tx,ty,al='left'){if(a<=.02)return;if(ROT){ROT.push([a,txt,x,y,tx,ty,al]);return}g.globalAlpha=a;g.strokeStyle=K.gris;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(tx,ty);g.stroke();
+  g.fillStyle=K.gris;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.font='600 27px '+F;g.textAlign=al;g.textBaseline='middle';const ox=tx+(al==='left'?10:al==='right'?-10:0),oy=ty+(al==='center'?(ty<y?-20:20):0);
+  g.lineWidth=7;g.strokeStyle='rgba(255,255,255,.92)';g.strokeText(txt,ox,oy);g.fillStyle=K.tinta;g.fillText(txt,ox,oy);g.globalAlpha=1}
+function gotas(g,n,sem,t,a,pos){for(let i=0;i<n;i++){const[x,y]=pos(i,(t*.35+rn(sem+i))%1);punto(g,x,y,5,'#c99400',a)}}
+
+/* =====================================================================
+   ESCENA 1 · El ojo en corte
+   ===================================================================== */
+function ojo(g,p,t){
+  const cx=520,cy=350,R=240,TT=-1.55,TD=-1.0;                      // TT: ángulo del desgarro; TD: centro del desprendimiento
+  const pol=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+  const bulto=a=>p.desp*100*gs(a,TD,.5+.45*p.desp)+p.vitreo*(1-p.desgarro)*9*gs(a,TT,.09);
+  const ind=a=>p.cerclaje*24*(gs(a,-1.55,.2)+gs(a,1.55,.2));          // hundimiento de la pared por el cerclaje
+  const rRet=a=>R-19-ind(a)-bulto(a);
+  g.lineCap='round';g.lineJoin='round';
+  // interior
+  {const cont=[];for(let a=-PI;a<PI;a+=.04)cont.push(pol(R-6-ind(a),a));relleno(g,cont,'#f6fbff');relleno(g,cont,K.vit,1-.85*p.vitrex)}
+  // sangre en el vítreo
+  for(let i=0;i<7;i++)punto(g,cx-50+rn(i)*210,cy+50+rn(i+7)*110+6*Math.sin(t+i),48+rn(i+3)*40,K.san,.26*p.hemov);
+  // gel vítreo encogido
+  if(p.vitreo>.01){const bx=cx-20*p.vitreo,by=cy+8*p.vitreo,br=R-24-26*p.vitreo+3*Math.sin(t*1.3);
+    g.globalAlpha=p.vitreo*(1-p.vitrex);g.fillStyle='rgba(140,195,235,.30)';g.strokeStyle='rgba(95,155,205,.75)';g.lineWidth=4;g.beginPath();g.arc(bx,by,br,0,7);g.fill();g.stroke();
+    const a=[bx+br*Math.cos(TT),by+br*Math.sin(TT)],b=pol(rRet(TT)+2,TT);g.lineWidth=5;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.globalAlpha=1}
+  // moscas volantes
+  for(let i=0;i<6;i++){const x=cx-90+rn(i+20)*220+14*Math.sin(t*.7+i*2),y=cy-80+rn(i+30)*190+10*Math.cos(t*.55+i);
+    g.globalAlpha=.55*p.flot;g.strokeStyle='#5b6470';g.lineWidth=4;g.beginPath();g.arc(x,y,9+rn(i)*9,rn(i+4)*6,rn(i+4)*6+3.6);g.stroke();g.globalAlpha=1}
+  // rayos de luz
+  if(p.luz>.01)for(const k of[-1,0,1]){const pts=parcial([[30,cy+k*88],[250,cy+k*74],[338,cy+k*44],[cx+R-24,cy]],p.luz);
+    linea(g,pts,'#ffd23f',9,.35);g.setLineDash([16,14]);g.lineDashOffset=-t*70;linea(g,pts,'#f0a800',4,1);g.setLineDash([])}
+  // burbuja de gas
+  if(p.gas>.01){const rg=p.gas*178;g.save();g.beginPath();g.arc(cx,cy,R-12,0,7);g.clip();const gy=cy-(R-14)+rg+3*Math.sin(t*1.6);
+    g.fillStyle='rgba(255,255,255,.92)';g.strokeStyle='#7fb3dd';g.lineWidth=5;g.beginPath();g.arc(cx+8,gy,rg,0,7);g.fill();g.stroke();
+    g.strokeStyle='rgba(127,179,221,.5)';g.lineWidth=6;g.beginPath();g.arc(cx+8,gy,rg*.78,3.5,4.6);g.stroke();g.restore()}
+  // coroides y esclera
+  {const q=[];for(let a=-2.3;a<=2.301;a+=.04)q.push(pol(R-10-ind(a),a));linea(g,q,K.cor,7)}
+  {const q=[];for(let a=-2.72;a<=2.721;a+=.04)q.push(pol(R-ind(a),a));linea(g,q,K.escl,16)}
+  // banda de silicona del cerclaje
+  if(p.cerclaje>.01)for(const a of[-1.55,1.55]){const e=pol(R+15-ind(a),a);g.save();g.translate(e[0],e[1]);g.rotate(a+PI/2);g.globalAlpha=cl(p.cerclaje*2);g.fillStyle='#3f6fa8';g.beginPath();g.roundRect(-22,-7,44,14,6);g.fill();g.restore();g.globalAlpha=1}
+  // sonda de frío por fuera del ojo
+  if(p.crio>.01){const o=pol(R+190,TT-.1),e=pol(R+9,TT),k=p.crio,tip=[lp(o[0],e[0],k),lp(o[1],e[1],k)],al=cl(k*3);
+    linea(g,[o,[lp(o[0],tip[0],.55),lp(o[1],tip[1],.55)]],'#8e8e93',22,al);linea(g,[o,tip],'#5b6470',9,al);
+    if(k>.85){const f=pol(rRet(TT),TT),z=.5+.5*Math.sin(t*4);punto(g,f[0],f[1],20+5*z,'#bfe9ff',.85);g.strokeStyle='#fff';g.lineWidth=3;for(let i=0;i<6;i++){const a=i*PI/3;g.beginPath();g.moveTo(f[0]-12*Math.cos(a),f[1]-12*Math.sin(a));g.lineTo(f[0]+12*Math.cos(a),f[1]+12*Math.sin(a));g.stroke()}}}
+  // nervio óptico
+  {const a=.5,p1=pol(R-4,a),p2=pol(R+95,a+.05);g.strokeStyle='#ecd59c';g.lineWidth=50;g.lineCap='butt';g.beginPath();g.moveTo(p1[0],p1[1]);g.lineTo(p2[0],p2[1]);g.stroke();g.lineCap='round'}
+  // líquido bajo la retina y retina
+  const ang=[];for(let a=-2.3;a<=2.301;a+=.02)ang.push(a);
+  if(p.desp>.01)relleno(g,ang.map(a=>pol(rRet(a),a)).concat(ang.slice().reverse().map(a=>pol(R-17-ind(a),a))),K.liq,cl(p.desp*4));
+  {let seg=[];const hueco=.075*p.desgarro;for(const a of ang){if(Math.abs(a-TT)<hueco){if(seg.length){linea(g,seg,K.retB,10);seg=[]}}else seg.push(pol(rRet(a),a))}linea(g,seg,K.retB,10);
+   if(p.desgarro>.05){const e=pol(rRet(TT+hueco),TT+hueco);linea(g,[e,[e[0]-16*p.desgarro,e[1]+17*p.desgarro]],K.retB,9)}}
+  punto(g,...pol(rRet(0),0),8,'#c4573c');
+  // destello en el desgarro
+  if(p.dest>.01){const e=pol(R-40,TT),s=.5+.5*Math.sin(t*9);g.globalAlpha=p.dest*s;g.strokeStyle='#f5b800';g.lineWidth=5;for(let i=0;i<8;i++){const a=i*PI/4;g.beginPath();g.moveTo(e[0]+10*Math.cos(a),e[1]+10*Math.sin(a));g.lineTo(e[0]+(24+8*s)*Math.cos(a),e[1]+(24+8*s)*Math.sin(a));g.stroke()}g.globalAlpha=1}
+  // líquido que pasa por el desgarro
+  if(p.desgarro>.5&&p.desp>.03)gotas(g,6,40,t,cl(p.desp*3),(i,u)=>{const a=TT+.04+u*.6;return pol(lp(R-55,R-19-bulto(a)*.45,cl(u*2.2)),a)});
+  // láser alrededor del desgarro
+  [-.25,-.19,-.13,.13,.19,.25].forEach((d,i)=>{const e=pol(rRet(TT+d),TT+d),k=st(p.laser,i,6);punto(g,e[0],e[1],9*k,'#fff3c4',k);if(k>.05){g.strokeStyle='#e0a030';g.lineWidth=3;g.globalAlpha=k;g.beginPath();g.arc(e[0],e[1],9*k,0,7);g.stroke();g.globalAlpha=1}});
+  // córnea, iris y cristalino
+  g.strokeStyle=K.cornea;g.lineWidth=11;g.beginPath();g.moveTo(301,252);g.quadraticCurveTo(205,350,301,448);g.stroke();
+  linea(g,[[301,262],[322,318]],'#8a6a4f',10);linea(g,[[301,438],[322,382]],'#8a6a4f',10);
+  {const al=1-p.sinCrist;
+   if(al>.01){g.globalAlpha=al;g.fillStyle='#d3e9fa';g.strokeStyle=K.cornea;g.lineWidth=4;g.beginPath();g.ellipse(338,350,26,62,0,0,7);g.fill();g.stroke();
+     if(p.catar>.01){g.globalAlpha=al*p.catar*.92;g.fillStyle='#b89a6a';g.beginPath();g.ellipse(338,350,24,60,0,0,7);g.fill();g.globalAlpha=al*p.catar*.55;g.fillStyle='#8a6d43';g.beginPath();g.ellipse(338,350,12,34,0,0,7);g.fill()}g.globalAlpha=1}
+   if(p.sinCrist>.01){g.globalAlpha=p.sinCrist;g.setLineDash([7,7]);g.strokeStyle=K.cornea;g.lineWidth=3;g.beginPath();g.ellipse(338,350,26,62,0,0,7);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+   if(p.lio>.01){const k=p.lio;g.globalAlpha=cl(k*3);g.strokeStyle=K.far;g.lineWidth=4;g.fillStyle='#cfe6ff';
+     for(const d of[-1,1]){g.beginPath();g.moveTo(338,350+d*34*k);g.quadraticCurveTo(354,350+d*52*k,340,350+d*60*k);g.stroke()}
+     g.beginPath();g.ellipse(338,350,8,36*k+2,0,0,7);g.fill();g.stroke();g.globalAlpha=1}
+   if(p.faco>.01){const k=p.faco,tip=[lp(150,324,k),lp(268,342,k)],al2=cl(k*3);
+     linea(g,[[tip[0]-175,tip[1]-74],[tip[0]-62,tip[1]-26]],'#8e8e93',22,al2);linea(g,[[tip[0]-62,tip[1]-26],tip],'#5b6470',8,al2);
+     if(k>.9&&p.sinCrist<.97){g.strokeStyle='#5b6470';g.lineWidth=3;for(let j=0;j<3;j++){const u=((t*1.4+j/3)%1);g.globalAlpha=1-u;g.beginPath();g.arc(tip[0],tip[1],8+u*30,-.9,.9);g.stroke()}g.globalAlpha=1;
+       for(let j=0;j<8;j++){const u=(t*.7+j/8)%1;punto(g,lp(330+rn(j+80)*20,tip[0],u),lp(310+rn(j+90)*85,tip[1],u),5*(1-u*.6),'#b89a6a',.9)}}}}
+  // gotas de anestesia
+  if(p.gotas>.01){g.globalAlpha=p.gotas;g.fillStyle='#fff';g.strokeStyle=K.gris;g.lineWidth=4;g.beginPath();g.roundRect(150,40,60,84,12);g.fill();g.stroke();g.beginPath();g.moveTo(168,124);g.lineTo(180,152);g.lineTo(192,124);g.closePath();g.fill();g.stroke();g.globalAlpha=1;
+    for(let i=0;i<3;i++){const u=(t*.6+i/3)%1;punto(g,180+u*38,160+u*u*150,9*(1-.3*u),K.far,p.gotas*(1-u*u))}}
+  // separador de párpados
+  if(p.blef>.01){g.globalAlpha=p.blef;g.strokeStyle='#8e8e93';g.lineWidth=7;for(const s of[-1,1]){const y=cy+s*lp(60,128,p.blef);g.beginPath();g.moveTo(190,y+s*46);g.lineTo(232,y+s*46);g.lineTo(262,y);g.lineTo(284,y);g.stroke()}g.globalAlpha=1}
+  // instrumentos de la vitrectomía
+  if(p.instr>.01){const k=p.instr;[[-2.42,1],[2.42,0],[2.1,2]].forEach(([a,tipo])=>{const e=pol(R,a);g.strokeStyle='#5b6470';g.lineWidth=12;g.globalAlpha=cl(k*3);const o=pol(R+16,a),i=pol(R-12,a);g.beginPath();g.moveTo(o[0],o[1]);g.lineTo(i[0],i[1]);g.stroke();g.globalAlpha=1;
+      if(tipo===2){linea(g,[pol(R+16,a),pol(R+70,a+.12),pol(R+150,a+.35)],'#8fc1e8',7,cl(k*3));return}
+      const fuera=pol(R+190,a-.06*Math.sign(a)),dest=[cx+70,cy+(tipo?-28:34)],kk=cl((k-.3)/.7),punta=[lp(e[0],dest[0],kk),lp(e[1],dest[1],kk)];
+      if(tipo&&kk>.3){g.globalAlpha=.3*kk;g.fillStyle='#ffd23f';g.beginPath();g.moveTo(punta[0],punta[1]);g.lineTo(cx+R-30,cy-95);g.lineTo(cx+R-30,cy+85);g.closePath();g.fill();g.globalAlpha=1}
+      linea(g,[fuera,punta],tipo?'#f0a800':'#6e6e73',7,cl(k*3));punto(g,punta[0],punta[1],6,tipo?'#ffd23f':'#3a3a3c',cl(k*3));
+      if(!tipo&&p.vitrex>.02&&p.vitrex<.98)for(let j=0;j<8;j++){const u=(t*.5+j/8)%1,s=[cx-60+rn(j+60)*230,cy-120+rn(j+70)*240];punto(g,lp(s[0],punta[0],u),lp(s[1],punta[1],u),6*(1-u),'#7fb3dd',.8)}})}
+  // aguja y jeringa
+  const TA=-2.52,dir=[Math.cos(TA),Math.sin(TA)],tipR=lp(R+150,R-92,p.aguja),tip=pol(tipR,TA);
+  if(p.aguja>.01){const a=cl(p.aguja*4),b=[tip[0]+dir[0]*96,tip[1]+dir[1]*96],c=[b[0]+dir[0]*118,b[1]+dir[1]*118],d=[c[0]+dir[0]*(52-40*cl(p.farm*2)),c[1]+dir[1]*(52-40*cl(p.farm*2))];
+    linea(g,[tip,b],'#6e6e73',4,a);g.lineCap='butt';linea(g,[b,c],'#fff',30,a);linea(g,[b,c],'#b9c2cc',30,.35*a);linea(g,[[lp(b[0],c[0],.12),lp(b[1],c[1],.12)],[lp(b[0],c[0],.12+.76*(1-cl(p.farm*2))),lp(b[1],c[1],.12+.76*(1-cl(p.farm*2)))]],K.far,20,.75*a);linea(g,[c,d],'#8e8e93',10,a);g.lineCap='round';punto(g,d[0],d[1],14,'#8e8e93',a)}
+  // medicamento
+  if(p.farm>.01){const s=pol(R-92,TA);for(let i=0;i<38;i++){const k=cl(p.farm*1.35-rn(i+5)*.35),hacia=i%3===0?[cx+R-60-rn(i)*50,cy-30+rn(i+2)*60]:[cx-40+rn(i)*210,cy-110+rn(i+50)*220];
+      punto(g,lp(s[0],hacia[0],k)+5*Math.sin(t*1.7+i),lp(s[1],hacia[1],k)+5*Math.cos(t*1.3+i*2),6,K.far,cl(p.farm*5)*.85)}}
+  // realce de la mácula
+  if(p.mac>.01){const e=pol(R-19,0),s=(t*.7)%1;g.strokeStyle=K.far;g.lineWidth=5;g.globalAlpha=p.mac*(1-s);g.beginPath();g.arc(e[0],e[1],14+s*34,0,7);g.stroke();g.globalAlpha=p.mac;g.beginPath();g.arc(e[0],e[1],16,0,7);g.stroke();g.globalAlpha=1;
+    rotulo(g,p.mac*(1-p.etq),'Mácula',e[0]+18,e[1],900,350)}
+  // rótulos
+  if(p.etq>.02){const a=p.etq;rotulo(g,a,'Córnea',262,300,150,180,'right');rotulo(g,a,'Cristalino',338,400,170,560,'right');rotulo(g,a,'Vítreo',cx-10,cy+60,cx-10,cy+60,'center');
+    rotulo(g,a,'Retina',...pol(R-19,-1.0),830,96);rotulo(g,a,'Mácula',...pol(R-19,0),880,350);rotulo(g,a,'Nervio óptico',...pol(R+60,.52),800,600)}
+}
+
+/* =====================================================================
+   ESCENA 2 · La mácula ampliada (capas)
+   ===================================================================== */
+const XS=[];for(let x=0;x<=1000;x+=10)XS.push(x);
+function macula(g,p,t){
+  const db=x=>p.drusas*22*(gs(x,330,26)+gs(x,425,32)+gs(x,515,24)+gs(x,610,30)+gs(x,700,27));
+  const fl=x=>p.fluido*62*gs(x,500,170);
+  const yR=x=>442-db(x),yF=x=>yR(x)-fl(x),yI=x=>yF(x)-64;
+  const yT=x=>yI(x)-150+62*gs(x,500,95)*(1-.9*p.quistes)*(1-.6*p.arr)-p.quistes*45*gs(x,500,220)+p.arr*11*Math.sin(x*.085)*gs(x,500,250)-p.tracV*44*gs(x,500,38);
+  const atro=x=>cl((175*p.atrofia-Math.abs(x-500))/34);
+  g.lineCap='round';g.lineJoin='round';
+  g.fillStyle=K.vit;g.fillRect(0,0,W,H);
+  // coroides
+  g.fillStyle=K.cor;g.fillRect(0,470,W,230);
+  for(let i=0;i<12;i++)punto(g,45+i*88,545+((i%2)*70),30+rn(i)*8+2*Math.sin(t*2+i),K.corV);
+  // drusas
+  if(p.drusas>.01)relleno(g,XS.map(x=>[x,468-db(x)]).concat([[1000,470],[0,470]]),K.drus);
+  // epitelio pigmentario
+  for(let x=0;x<1000;x+=26){const a=1-atro(x+13),y=yR(x+13);if(a>.02){g.globalAlpha=a;g.fillStyle=K.epr;g.beginPath();g.roundRect(x+1,y,24,26,5);g.fill();g.globalAlpha=1;punto(g,x+13,y+13,4,'#4a2a16',a)}}
+  // membrana de Bruch (se rompe donde cruzan los vasos nuevos)
+  if(p.neo>.15){linea(g,[[0,470],[478,470]],'#5b3a28',4);linea(g,[[502,470],[1000,470]],'#5b3a28',4)}else linea(g,[[0,470],[1000,470]],'#5b3a28',4);
+  // líquido bajo la retina
+  if(p.fluido>.01)relleno(g,XS.map(x=>[x,yF(x)]).concat(XS.slice().reverse().map(x=>[x,yR(x)])),K.liq);
+  // fotorreceptores
+  relleno(g,XS.map(x=>[x,yI(x)]).concat(XS.slice().reverse().map(x=>[x,yF(x)])),'#fae6ec');
+  for(let x=6;x<1000;x+=13){const a=1-atro(x);if(a>.02)linea(g,[[x,yF(x)-3],[x,yI(x)+4]],K.foto,7,a)}
+  // retina interna
+  relleno(g,XS.map(x=>[x,yT(x)]).concat(XS.slice().reverse().map(x=>[x,yI(x)])),K.ret);
+  linea(g,XS.map(x=>[x,yT(x)]),K.retB,5);
+  // capilares y fugas
+  [[250,-60],[340,-95],[420,-50],[590,-52],[660,-92],[750,-58],[300,-25],[700,-28],[160,-80],[850,-75]].forEach(([x,dy],j)=>{const y=yI(x)+dy-p.quistes*10;
+    punto(g,x,y,11,'#c0392b');punto(g,x,y,5,'#f08a7e');
+    if(p.fuga>.01)for(let k=0;k<3;k++){const u=(t*.45+k/3+rn(j))%1;punto(g,x+(rn(j*3+k)-.5)*60*u,y+12+u*42,6*(1-u*.4),'#e9b93a',p.fuga*(1-u))}});
+  // quistes dentro de la retina
+  [[430,-74,24],[500,-90,30],[572,-72,25],[466,-36,18],[538,-38,19],[380,-50,16],[625,-48,16]].forEach(([x,dy,r],i)=>{const k=st(p.quistes,i*.6,4.6);if(k<=.01)return;
+    g.fillStyle='#fff6d8';g.strokeStyle='#e2b65a';g.lineWidth=3;g.beginPath();g.ellipse(x,yI(x)+dy-p.quistes*14,r*k*(1+.04*Math.sin(t*2+i)),r*k*1.15,0,0,7);g.fill();g.stroke()});
+  // sangre
+  if(p.sangre>.01){g.globalAlpha=.88;g.fillStyle=K.san;g.beginPath();g.ellipse(565,428-fl(565)*.4,84*p.sangre,21*p.sangre,0,0,7);g.fill();g.globalAlpha=1}
+  // vasos nuevos desde la coroides
+  if(p.neo>.01){const m=pts=>pts.map(([x,y])=>[x,y<470?y-fl(x)*.4-db(x)*.6:y]);
+    [[[[468,575],[478,520],[490,470],[497,436]],0,.4],[[[497,436],[530,426],[575,431],[618,424]],.3,.8],[[[497,436],[465,424],[425,431],[388,426]],.3,.8],[[[530,426],[546,408],[562,398]],.6,1],[[[465,424],[450,406],[438,396]],.6,1],[[[575,431],[590,414],[606,408]],.7,1]]
+      .forEach(([pts,a,b])=>{const f=cl((p.neo-a)/(b-a));if(f>0){const q=parcial(m(pts),f);linea(g,q,'#8e1f14',11);linea(g,q,'#d6443a',6)}})}
+  // membrana epirretiniana y pelado
+  if(p.mer>.01){const xp=790-p.pel*620,my=x=>yT(x)-6-(x>xp?(x-xp)*.55:0),pts=[];for(let x=210;x<=790;x+=10)pts.push([x,my(x)]);linea(g,pts,'#74818f',8,p.mer);linea(g,pts,'#2f6fd0',8,p.mer*p.tinte);
+    if(p.pel>.02&&p.pel<.99){const e=[790,my(790)];linea(g,[[e[0]-4,e[1]+6],[e[0]+120,e[1]-150]],'#5b6470',7);linea(g,[[e[0]+8,e[1]-4],[e[0]+136,e[1]-140]],'#5b6470',7)}}
+  // el vítreo tirando del centro
+  if(p.tracV>.01){const c=[500,yT(500)+3];g.globalAlpha=p.tracV;g.fillStyle='rgba(140,195,235,.28)';g.strokeStyle='#5f9bcd';g.lineWidth=5;g.beginPath();g.moveTo(0,0);g.lineTo(0,150);g.bezierCurveTo(300,150,455,150,c[0],c[1]);g.bezierCurveTo(545,150,700,150,1000,150);g.lineTo(1000,0);g.closePath();g.fill();
+    g.beginPath();g.moveTo(0,150);g.bezierCurveTo(300,150,455,150,c[0],c[1]);g.bezierCurveTo(545,150,700,150,1000,150);g.stroke();g.globalAlpha=1;
+    const s=.5+.5*Math.sin(t*3);linea(g,[[500,150-10*s],[500,92-10*s]],'#3a6ea5',6,p.tracV);relleno(g,[[486,100-10*s],[500,76-10*s],[514,100-10*s]],'#3a6ea5',p.tracV)}
+  // agujero macular
+  if(p.agujero>.01){const w=p.agujero*64;relleno(g,[[500-w,yT(500-w)-4],[500+w,yT(500+w)-4],[500+w*.72,yF(500)+1],[500-w*.72,yF(500)+1]],K.vit);
+    linea(g,[[500-w,yT(500-w)],[500-w*.72,yF(500)]],K.retB,5);linea(g,[[500+w,yT(500+w)],[500+w*.72,yF(500)]],K.retB,5)}
+  // burbuja de gas apoyada sobre la mácula
+  if(p.gasM>.01){const pts=XS.map(x=>[x,yT(x)-10+(p.agujero>.02&&Math.abs(x-500)<p.agujero*64?10:0)]);relleno(g,[[0,0],[1000,0]].concat(pts.slice().reverse()),'#ffffff',.9*p.gasM);linea(g,pts,'#7fb3dd',6,p.gasM);
+    g.globalAlpha=p.gasM;g.font='600 30px '+F;g.fillStyle='#5f9bcd';g.textAlign='center';g.fillText('Burbuja de gas',500,80);g.globalAlpha=1}
+  // medicamento que llega desde el vítreo
+  if(p.farm>.01)for(let i=0;i<34;i++){const k=cl(p.farm*1.4-rn(i+5)*.4);punto(g,lp(280+rn(i)*440,370+rn(i+60)*260,k)+5*Math.sin(t*1.6+i),lp(30+rn(i+30)*90,yI(500)-140+rn(i+90)*190,k)+5*Math.cos(t*1.2+i),7,K.far,cl(p.farm*5)*.85)}
+  // rótulos
+  if(p.etq>.02){const a=p.etq;rotulo(g,a,'Retina',150,yI(150)-70,40,120);rotulo(g,a,'Células que captan la luz',840,yI(840)+32,960,150,'right');
+    rotulo(g,a,'Capa que las nutre',170,455,40,640);rotulo(g,a,'Coroides (riego)',800,560,960,650,'right')}
+}
+
+/* =====================================================================
+   ESCENA 3 · El fondo de ojo
+   ===================================================================== */
+const DI=[655,350],MA=[455,350];
+const esp=P=>P.map(([x,y])=>[x,700-y]);
+const VAS={a:[[DI,[610,190],[430,140],[255,255]],[DI,[705,255],[765,205],[830,175]]],v:[[DI,[632,165],[440,112],[238,228]],[DI,[722,268],[790,225],[848,200]]]};
+function fondo(g,p,t){
+  g.lineCap='round';g.lineJoin='round';
+  g.save();g.beginPath();g.arc(500,350,305,0,7);g.clip();
+  const gr=g.createRadialGradient(MA[0],MA[1],30,500,350,320);gr.addColorStop(0,'#f6ad74');gr.addColorStop(1,'#d9713f');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  // manchas de láser en la periferia
+  for(let i=0;i<44;i++){const k=st(p.laserF,i,44);if(k<=.01)continue;const a=rn(i)*7,r=205+rn(i+9)*85,x=500+r*Math.cos(a),y=350+r*Math.sin(a);punto(g,x,y,10*k,'#fff1c9',k);punto(g,x,y,4*k,'#c99a3e',k)}
+  // zonas sin riego
+  for(let i=0;i<4;i++){const k=st(p.isq,i,4),x=[330,560,400,590][i],y=[215,170,500,520][i];if(k>.01){const q=g.createRadialGradient(x,y,2,x,y,34);q.addColorStop(0,'rgba(255,255,255,'+.9*k+')');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(x-40,y-40,80,80)}}
+  // mácula y su edema
+  punto(g,MA[0],MA[1],44,'#c9603a',.5);punto(g,MA[0],MA[1],8,'#a84a2a');
+  if(p.edemaF>.01){punto(g,MA[0],MA[1],70+4*Math.sin(t*2),'#fff4e0',.45*p.edemaF);g.setLineDash([8,10]);g.strokeStyle='#fff';g.lineWidth=4;g.globalAlpha=p.edemaF;g.beginPath();g.arc(MA[0],MA[1],74,0,7);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  // vasos: arterias claras y finas, venas oscuras y gruesas, con la sangre en movimiento
+  const ramas=(P,s)=>[[bez(P,.42),[-45*s,-85]],[bez(P,.72),[-95*s,-18]],[bez(P,.58),[28*s,62]]];
+  const vaso=(P,ancho,color,flujo,ond=0,af=1)=>{const pts=curva(P,40,ond);linea(g,pts,color,ancho);
+    if(af>.02){g.setLineDash([4,34]);g.lineDashOffset=flujo*t*46;linea(g,pts,'rgba(255,255,255,.45)',ancho*.36,af);g.setLineDash([])}};
+  [[VAS.a,5,'#d2352a',-1],[VAS.v,8,'#8c1d18',1]].forEach(([grupo,ancho,color,fl],esVena)=>grupo.forEach((P0,j)=>[P0,esp(P0)].forEach((P,inf)=>{
+    const oc=esVena&&j===0&&!inf?p.oclu:0;                                       // la vena temporal superior es la que se atasca
+    vaso(P,ancho*(1+.9*oc),oc?'#5e120f':color,fl,7*oc,1-oc);
+    if(j===0)ramas(P,1).forEach(([o,d])=>{const dd=[d[0],inf?-d[1]:d[1]];linea(g,[o,[o[0]+dd[0]*.5+8,o[1]+dd[1]*.5],[o[0]+dd[0],o[1]+dd[1]]],oc?'#5e120f':color,ancho*.55*(1+.7*oc))})})));
+  // oclusión: tapón y hemorragias en llama
+  if(p.oclu>.01){const V=VAS.v[0];for(let i=0;i<26;i++){const k=st(cl((p.oclu-.3)/.7),i,26);if(k<=.01)continue;const b=bez(V,.22+rn(i)*.76),x=b[0]+(rn(i+40)-.5)*130,y=b[1]+(rn(i+80)-.35)*120,a=Math.atan2(y-DI[1],x-DI[0]);
+      linea(g,[[x,y],[x+Math.cos(a)*26*k,y+Math.sin(a)*26*k]],'#9b1c12',8,.9*k)}
+    const c=bez(V,.13),s=(t*.8)%1;punto(g,c[0],c[1],10,'#2b0806',cl(p.oclu*4));g.strokeStyle='#fff';g.lineWidth=4;g.globalAlpha=cl(p.oclu*4)*(1-s);g.beginPath();g.arc(c[0],c[1],12+s*26,0,7);g.stroke();g.globalAlpha=1}
+  // microaneurismas, hemorragias y exudados
+  for(let i=0;i<18;i++){const k=st(p.micro,i,18);punto(g,285+rn(i+100)*320,175+rn(i+120)*350,5*k,'#b3261b',k)}
+  for(let i=0;i<10;i++){const k=st(p.hemo,i,10),x=270+rn(i+140)*360,y=165+rn(i+160)*370;if(k>.01){g.globalAlpha=.9*k;g.fillStyle='#7d1710';g.beginPath();g.ellipse(x,y,(11+rn(i)*8)*k,(8+rn(i+3)*6)*k,rn(i)*3,0,7);g.fill();g.globalAlpha=1}}
+  for(let i=0;i<16;i++){const k=st(p.exud,i,16),a=rn(i+200)*7,r=52+rn(i+220)*44;punto(g,MA[0]+r*Math.cos(a),MA[1]+r*Math.sin(a),6*k,'#ffe88a',k)}
+  // nervio óptico
+  punto(g,DI[0],DI[1],42,'#fbe7a8');punto(g,DI[0],DI[1],17,'#fff6d6');
+  // vasos nuevos sobre el nervio
+  for(let i=0;i<9;i++){const k=st(p.neoF,i,9);if(k<=.01)continue;const a0=rn(i+300)*7,pts=[];for(let s=0;s<=20;s++){const u=s/20,a=a0+u*1.1+.45*Math.sin(u*8+i),r=26+u*(34+rn(i+7)*26);pts.push([DI[0]+r*Math.cos(a),DI[1]+r*Math.sin(a)])}linea(g,parcial(pts,k),'#c22a1f',3.5)}
+  // sangrado dentro del ojo
+  if(p.hemov>.01){const top=700-p.hemov*330,pts=[];for(let x=180;x<=820;x+=20)pts.push([x,top+14*Math.sin(x*.03+t*1.2)]);relleno(g,pts.concat([[820,700],[180,700]]),'#5e0f0b',.88);
+    for(let i=0;i<5;i++)punto(g,300+i*95,top-30+20*Math.sin(t+i),46,'#7d1710',.35*p.hemov)}
+  // medicamento
+  if(p.farmF>.01)for(let i=0;i<24;i++){const k=cl(p.farmF*1.4-rn(i+5)*.4),a=rn(i)*7;punto(g,lp(500+260*Math.cos(a),MA[0]+(rn(i+7)-.5)*90,k)+4*Math.sin(t*1.5+i),lp(350+260*Math.sin(a),MA[1]+(rn(i+9)-.5)*90,k)+4*Math.cos(t*1.2+i),7,K.far,cl(p.farmF*5)*.9)}
+  g.restore();
+  g.strokeStyle='#c9bfb0';g.lineWidth=6;g.beginPath();g.arc(500,350,305,0,7);g.stroke();
+  if(p.etqF>.02){const a=p.etqF;rotulo(g,a,'Nervio óptico',DI[0]+30,DI[1]+20,860,470);rotulo(g,a,'Mácula',MA[0],MA[1]+6,150,470,'right');
+    rotulo(g,a,'Arteria',...bez(VAS.a[0],.62),150,90,'right');rotulo(g,a,'Vena',...bez(esp(VAS.v[0]),.5),150,620,'right')}
+}
+
+/* =====================================================================
+   ESCENA 4 · Lo que ve el paciente (cuadrícula)
+   ===================================================================== */
+function vision(g,p,t){
+  const X0=170,Y0=60,X1=830,Y1=640,cx=500,cy=350;
+  g.lineCap='round';g.lineJoin='round';
+  g.save();g.beginPath();g.roundRect(X0,Y0,X1-X0,Y1-Y0,28);g.clip();g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  const def=(x,y)=>{const k=p.dist*gs(Math.hypot(x-cx,y-cy),0,170);return[x+k*24*Math.sin(y*.045+1+.5*Math.sin(t*.8)),y+k*24*Math.sin(x*.05+.5*Math.cos(t*.7))]};
+  for(let x=X0+30;x<X1;x+=50){const pts=[];for(let y=Y0;y<=Y1;y+=10)pts.push(def(x,y));linea(g,pts,'#6b7f95',2.5)}
+  for(let y=Y0+40;y<Y1;y+=50){const pts=[];for(let x=X0;x<=X1;x+=10)pts.push(def(x,y));linea(g,pts,'#6b7f95',2.5)}
+  punto(g,cx,cy,9,K.tinta);
+  const velo=(x,y,r,c0,c1)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c0);q.addColorStop(.55,c0);q.addColorStop(1,c1);g.fillStyle=q;g.fillRect(0,0,W,H)};
+  if(p.niebla>.01){g.fillStyle='rgba(226,226,230,'+.86*p.niebla+')';g.fillRect(0,0,W,H)}
+  if(p.borr>.01)velo(cx,cy,230+8*Math.sin(t),'rgba(238,238,240,'+.95*p.borr+')','rgba(238,238,240,0)');
+  if(p.mancha>.01)velo(cx+6*Math.sin(t*.6),cy,110+70*p.mancha,'rgba(45,45,50,'+.93*p.mancha+')','rgba(45,45,50,0)');
+  if(p.sector>.01){const q=g.createLinearGradient(0,Y1,0,cy-40);q.addColorStop(0,'rgba(45,45,50,'+.85*p.sector+')');q.addColorStop(.7,'rgba(45,45,50,'+.55*p.sector+')');q.addColorStop(1,'rgba(45,45,50,0)');g.fillStyle=q;g.fillRect(0,0,W,H)}
+  if(p.cortina>.01){const h=p.cortina*470+10*Math.sin(t*1.1),pts=[[X0,Y1]];for(let x=X0;x<=X1;x+=20)pts.push([x,Y1-h+(x-X0)*.22+10*Math.sin(x*.02+t)]);pts.push([X1,Y1]);
+    g.save();g.shadowColor='rgba(30,30,35,.9)';g.shadowBlur=50;relleno(g,pts,'rgba(30,30,35,.93)');g.restore()}
+  for(let i=0;i<8;i++){const x=240+rn(i+20)*520+26*Math.sin(t*.5+i*2),y=130+rn(i+30)*440+20*Math.cos(t*.4+i);g.globalAlpha=.6*st(p.moscas,i*.4,3.2);g.strokeStyle='#3a3a3c';g.lineWidth=4;g.beginPath();g.arc(x,y,10+rn(i)*14,rn(i+4)*6,rn(i+4)*6+3.8);g.stroke();punto(g,x+14,y+6,3,'#3a3a3c',.6*st(p.moscas,i*.4,3.2));g.globalAlpha=1}
+  if(p.destV>.01){const s=Math.max(0,Math.sin(t*5))**3;g.globalAlpha=p.destV*s;g.strokeStyle='#ffc400';g.shadowColor='#ffd84d';g.shadowBlur=30;g.lineWidth=10;g.beginPath();g.arc(cx,cy,300,-.5,.5);g.stroke();g.lineWidth=6;g.beginPath();g.arc(cx,cy,280,-.25,.3);g.stroke();g.shadowBlur=0;g.globalAlpha=1}
+  g.restore();
+  g.strokeStyle='#d2d2d7';g.lineWidth=5;g.beginPath();g.roundRect(X0,Y0,X1-X0,Y1-Y0,28);g.stroke();
+}
+/* =====================================================================
+   ESCENA 5 · Simulador de lentes: tres distancias, cada una con su nitidez
+   El desenfoque se hace reduciendo y ampliando la imagen (funciona también en Safari)
+   ===================================================================== */
+const AUX={};
+function aux(k,w,h){let c=AUX[k];if(!c)c=AUX[k]=document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h}return c}
+function borroso(k,pinta,b,clave){
+  const out=aux(k+'o',580,960);if(out._k===clave)return out;out._k=clave;
+  const src=aux(k+'s',580,960),h=src.getContext('2d');h.setTransform(2,0,0,2,0,0);h.clearRect(0,0,290,480);pinta(h);
+  const o=out.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,580,960);
+  if(b<.12){o.drawImage(src,0,0);return out}
+  let w=580,hh=960,cur=src,i=0;const tw=580/(1+b*1.5);
+  while(w/2>=tw&&i<6){w=Math.max(1,Math.round(w/2));hh=Math.max(1,Math.round(hh/2));const d=aux(k+'d'+i,w,hh),dc=d.getContext('2d');dc.clearRect(0,0,w,hh);dc.drawImage(cur,0,0,w,hh);cur=d;i++}
+  if(tw<w-1){const w2=Math.max(1,Math.round(tw)),h2=Math.max(1,Math.round(tw*960/580)),d=aux(k+'f',w2,h2),dc=d.getContext('2d');dc.clearRect(0,0,w2,h2);dc.drawImage(cur,0,0,w2,h2);cur=d}
+  o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high';o.drawImage(cur,0,0,580,960);return out}
+function pLejos(h,noche,halo){
+  let q=h.createLinearGradient(0,0,0,300);q.addColorStop(0,'#7fbef0');q.addColorStop(1,'#e3f2fc');h.fillStyle=q;h.fillRect(0,0,290,480);
+  h.fillStyle='#fff';for(const[x,y,r]of[[60,70,22],[86,62,28],[112,72,20],[210,110,16],[230,104,20]]){h.beginPath();h.arc(x,y,r,0,7);h.fill()}
+  h.fillStyle='#86b96a';h.beginPath();h.moveTo(0,300);h.quadraticCurveTo(80,220,170,285);h.quadraticCurveTo(230,240,290,290);h.lineTo(290,480);h.lineTo(0,480);h.fill();
+  h.fillStyle='#6b7480';h.beginPath();h.moveTo(120,290);h.lineTo(160,290);h.lineTo(290,480);h.lineTo(-10,480);h.fill();
+  h.strokeStyle='#fff';h.lineWidth=5;h.setLineDash([22,18]);h.beginPath();h.moveTo(140,295);h.lineTo(140,480);h.stroke();h.setLineDash([]);
+  h.fillStyle='#8e8e93';h.fillRect(212,150,8,150);h.fillStyle='#1f7a4d';h.beginPath();h.roundRect(140,120,140,74,8);h.fill();h.strokeStyle='#fff';h.lineWidth=3;h.beginPath();h.roundRect(146,126,128,62,5);h.stroke();
+  h.fillStyle='#fff';h.textAlign='center';h.textBaseline='middle';h.font='700 24px '+F;h.fillText('SALIDA',210,146);h.font='700 26px '+F;h.fillText('12 →',210,172);
+  if(noche>.01){h.globalAlpha=noche;h.fillStyle='#0b1220';h.fillRect(0,0,290,480);h.fillStyle='#141a26';h.beginPath();h.moveTo(0,300);h.quadraticCurveTo(80,220,170,285);h.quadraticCurveTo(230,240,290,290);h.lineTo(290,480);h.lineTo(0,480);h.fill();
+    h.fillStyle='#23262d';h.beginPath();h.moveTo(120,290);h.lineTo(160,290);h.lineTo(290,480);h.lineTo(-10,480);h.fill();
+    h.strokeStyle='#8e8e93';h.lineWidth=5;h.setLineDash([22,18]);h.beginPath();h.moveTo(140,295);h.lineTo(140,480);h.stroke();h.setLineDash([]);
+    h.fillStyle='#17593a';h.beginPath();h.roundRect(140,120,140,74,8);h.fill();h.fillStyle='#cfd6dd';h.font='700 24px '+F;h.fillText('SALIDA',210,146);h.font='700 26px '+F;h.fillText('12 →',210,172);
+    for(const[x,y,r]of[[70,345,11],[112,345,11],[40,170,9]]){const rr=r+16+halo*62;q=h.createRadialGradient(x,y,0,x,y,rr);q.addColorStop(0,'rgba(255,248,214,.95)');q.addColorStop(.25,'rgba(255,240,180,'+(.35+.3*halo)+')');q.addColorStop(1,'rgba(255,240,180,0)');h.fillStyle=q;h.fillRect(x-rr,y-rr,2*rr,2*rr);
+      h.strokeStyle='rgba(255,244,200,'+.55*halo+')';h.lineWidth=3;for(const k of[2.6,4.2]){h.beginPath();h.arc(x,y,r*k+halo*14,0,7);h.stroke()}
+      h.strokeStyle='rgba(255,250,225,'+.5*halo+')';h.lineWidth=2;for(let i=0;i<10;i++){const a=i*PI/5+.2;h.beginPath();h.moveTo(x+r*Math.cos(a),y+r*Math.sin(a));h.lineTo(x+(r+28+halo*40)*Math.cos(a),y+(r+28+halo*40)*Math.sin(a));h.stroke()}
+      h.fillStyle='#fffdf0';h.beginPath();h.arc(x,y,r,0,7);h.fill()}
+    h.globalAlpha=1}}
+function pInter(h){
+  h.fillStyle='#eef1f5';h.fillRect(0,0,290,480);h.fillStyle='#d9dee6';h.fillRect(0,330,290,150);
+  h.fillStyle='#2b2f36';h.beginPath();h.roundRect(18,90,254,190,12);h.fill();h.fillStyle='#fff';h.fillRect(28,100,234,170);
+  h.fillStyle='#0071e3';h.fillRect(28,100,234,30);h.fillStyle='#fff';h.textAlign='left';h.textBaseline='middle';h.font='700 17px '+F;h.fillText('Agenda de hoy',38,116);
+  h.fillStyle='#1d1d1f';h.font='600 17px '+F;['09:00  Mercado','11:30  Médico','14:00  Comida','18:00  Nietos'].forEach((x,i)=>h.fillText(x,38,150+i*29));
+  h.fillStyle='#b9c0ca';h.beginPath();h.moveTo(18,290);h.lineTo(272,290);h.lineTo(290,350);h.lineTo(0,350);h.fill();
+  h.fillStyle='#8e96a3';for(let r=0;r<3;r++)for(let c=0;c<11;c++)h.fillRect(26+c*22-r*3,298+r*16,(16+r*.6),10)}
+function pCerca(h){
+  h.fillStyle='#f3ede4';h.fillRect(0,0,290,480);
+  h.fillStyle='#1d1d1f';h.beginPath();h.roundRect(40,40,210,400,30);h.fill();h.fillStyle='#fff';h.beginPath();h.roundRect(50,54,190,372,20);h.fill();
+  h.textAlign='left';h.textBaseline='middle';h.font='600 15px '+F;
+  const globo=(x,y,w,l,c,f)=>{h.fillStyle=c;h.beginPath();h.roundRect(x,y,w,22+l.length*20,14);h.fill();h.fillStyle=f;l.forEach((z,i)=>h.fillText(z,x+10,y+21+i*20))};
+  globo(58,70,150,['¿Comemos el','domingo en casa?'],'#e9e9eb','#1d1d1f');globo(96,146,136,['Sí, a las 14:00'],'#0071e3','#fff');
+  globo(58,200,160,['Trae las gafas','de la abuela'],'#e9e9eb','#1d1d1f');globo(120,276,112,['Hecho 👍'],'#0071e3','#fff');
+  h.fillStyle='#6e6e73';h.font='500 12px '+F;h.fillText('Tomar 1 comprimido',62,350);h.fillText('cada 8 horas con comida',62,368);
+  h.fillStyle='#f2f2f7';h.beginPath();h.roundRect(58,388,174,28,14);h.fill()}
+/* Nitidez: desenfoque = 2,2 × (10^logMAR − 1), con las agudezas monoculares corregidas de lejos a 0 D, −1,5 D (66 cm) y −2,5 D (40 cm):
+   monofocal −0,03 / 0,31 / 0,60 · monofocal plus −0,04 / 0,26 / 0,55 · EDOF 0,00 / 0,14 / 0,36 (Srinivasan 2025, doi:10.1136/bmjophth-2024-002025)
+   trifocal 0,01 / 0,14 / 0,14 (Kılınç 2025, doi:10.1177/11206721251338516). Etiquetas: nítido ≤ 0,2 logMAR; algo borroso ≤ 0,3. */
+function lentes(g,p,t){
+  const P=[['Lejos','conducir, tele',p.bl,h=>pLejos(h,p.noche,p.halo)],['Intermedia','ordenador, cocina',p.bi,pInter],['Cerca','leer, móvil',p.bc,pCerca]];
+  P.forEach(([n,sub,b,pinta],i)=>{const x=40+i*315,y=108;
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle=K.tinta;g.font='700 34px '+F;g.fillText(n,x+145,40);g.fillStyle=K.gris;g.font='500 22px '+F;g.fillText(sub,x+145,78);
+    const c=borroso('p'+i,pinta,b,[b.toFixed(2),i?0:p.noche.toFixed(2),i?0:p.halo.toFixed(2)].join());
+    g.save();g.beginPath();g.roundRect(x,y,290,480,22);g.clip();g.drawImage(c,x,y,290,480);g.restore();g.strokeStyle='#d2d2d7';g.lineWidth=3;g.beginPath();g.roundRect(x,y,290,480,22);g.stroke();
+    g.font='600 25px '+F;g.fillStyle=b<1.3?'#1f8a4c':b<2.2?'#b26a00':K.gris;g.fillText(b<1.3?'Nítido sin gafas':b<2.2?'Algo borroso':'Mejor con gafas',x+145,626)});
+  g.fillStyle='#aeaeb2';g.font='500 18px '+F;g.textAlign='center';g.fillText('Simulación orientativa a partir de curvas de desenfoque publicadas. La visión real depende de cada ojo.',500,676)}
+
+/* =====================================================================
+   ESCENA 6 · El gas y la postura: la burbuja siempre sube; se gira la cabeza
+   hasta que la zona que hay que tapar queda en lo más alto
+   ===================================================================== */
+function postura(g,p,t){
+  const cx=400,cy=360,R=205,r=R-16;g.lineCap='round';g.lineJoin='round';
+  g.save();g.translate(cx,cy);g.rotate(p.giro);punto(g,0,0,R,K.escl);punto(g,0,0,R-14,'#f6fbff');punto(g,0,0,R-14,K.vit,.55);g.restore();
+  const top=cy-r,niv=top+2*r*p.gasP;
+  if(p.gasP>.01){g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();const pts=[];for(let x=cx-r;x<=cx+r;x+=10)pts.push([x,niv+3*Math.sin(x*.05+t*2)]);
+    relleno(g,[[cx-r,top-6],[cx+r,top-6]].concat(pts.slice().reverse()),'#ffffff',.96);linea(g,pts,'#7fb3dd',5);g.restore();
+    if(p.gasP>.3){g.fillStyle='#5f9bcd';g.font='600 30px '+F;g.textAlign='center';g.textBaseline='middle';g.fillText('Gas',cx,top+Math.min(niv-top,r)*.5+6)}
+    const z=(t*.6)%1;linea(g,[[82,470],[82,300]],'#5f9bcd',6);relleno(g,[[66,306],[82,276],[98,306]],'#5f9bcd');punto(g,82,470-z*150,7,'#fff',1-z);punto(g,82,470-z*150,7,'#5f9bcd',.5*(1-z));
+    g.fillStyle='#5f9bcd';g.font='600 22px '+F;g.textAlign='center';g.fillText('El gas',82,505);g.fillText('sube',82,531)}
+  g.save();g.translate(cx,cy);g.rotate(p.giro);
+  g.strokeStyle=K.retB;g.lineWidth=10;g.beginPath();g.arc(0,0,R-21,p.lug+.1,p.lug+2*PI-.1);g.stroke();
+  {const a=p.lug+.1,e=[(R-21)*Math.cos(a),(R-21)*Math.sin(a)];linea(g,[e,[e[0]-22*Math.cos(a-.9),e[1]-22*Math.sin(a-.9)]],K.retB,9,cl(2-p.etqP))}
+  g.globalAlpha=1-p.frente;g.strokeStyle=K.cornea;g.lineWidth=11;g.beginPath();g.arc(-R+62,0,96,PI-.95,PI+.95);g.stroke();g.fillStyle='#d3e9fa';g.lineWidth=4;g.beginPath();g.ellipse(-R+52,0,20,52,0,0,7);g.fill();g.stroke();
+  g.globalAlpha=1;punto(g,0,0,66,'#9c7a5c',.45*p.frente);punto(g,0,0,27,'#1d1d1f',.55*p.frente);g.restore();
+  // la zona que hay que tapar, en coordenadas de la pantalla
+  {const aw=p.lug+p.giro,ex=cx+(R-21)*Math.cos(aw),ey=cy+(R-21)*Math.sin(aw),ok=p.gasP>.01&&ey<niv-6,col=ok?'#1f8a4c':'#d9480f',z=(t*.8)%1;
+   const ar=cl(p.etqP);g.strokeStyle=col;g.lineWidth=5;g.globalAlpha=(1-z)*ar;g.beginPath();g.arc(ex,ey,16+z*26,0,7);g.stroke();g.globalAlpha=ar;g.beginPath();g.arc(ex,ey,16,0,7);g.stroke();g.globalAlpha=1;
+   if(p.etqP>.02){const der=Math.cos(aw)>.3,ox=der?ex-30:cx+(R+34)*Math.cos(aw),oy=der?ey:cy+(R+34)*Math.sin(aw),al=der||Math.cos(aw)<-.3?'right':'center';g.globalAlpha=cl(p.etqP);g.font='600 27px '+F;g.textAlign=al;g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='rgba(255,255,255,.92)';
+     const tx=(p.etqP>1.5?'Mácula':'Desgarro')+(p.gasP>.01?(ok?(p.etqP>1.5?': tapada':': tapado'):': sin tapar'):'');g.strokeText(tx,ox,oy+(al==='center'?(Math.sin(aw)<0?-8:8):0));g.fillStyle=col;g.fillText(tx,ox,oy+(al==='center'?(Math.sin(aw)<0?-8:8):0));g.globalAlpha=1}}
+  // el paciente
+  g.save();g.translate(770,330);g.rotate(p.giro);g.scale(.85,.85);
+  g.fillStyle='#c7d3e0';g.beginPath();g.roundRect(-68,72,136,150,38);g.fill();g.fillStyle='#e9c7ab';g.fillRect(-20,48,40,34);
+  g.fillStyle='#f1d2b8';g.strokeStyle='#c9a98c';g.lineWidth=4;g.beginPath();g.arc(0,0,62,0,7);g.fill();g.stroke();
+  g.globalAlpha=1-p.frente;relleno(g,[[-58,-10],[-84,8],[-58,18]],'#f1d2b8',1-p.frente);g.globalAlpha=1-p.frente;punto(g,-34,-12,7,'#1d1d1f',1-p.frente);linea(g,[[-52,30],[-34,30]],'#a6765a',4,1-p.frente);
+  g.strokeStyle=K.far;g.lineWidth=4;g.globalAlpha=1-p.frente;g.beginPath();g.arc(-34,-12,14,0,7);g.stroke();
+  g.globalAlpha=p.frente;punto(g,-22,-10,7,'#1d1d1f',p.frente);punto(g,22,-10,7,'#1d1d1f',p.frente);g.globalAlpha=p.frente;g.strokeStyle='#a6765a';g.lineWidth=4;g.beginPath();g.arc(0,16,18,.3,PI-.3);g.stroke();
+  g.strokeStyle=K.far;g.beginPath();g.arc(22,-10,14,0,7);g.stroke();g.globalAlpha=1;g.restore();
+  {const a=Math.abs(Math.sin(p.giro));linea(g,[[640,402],[975,402]],'#c7c7cc',8,a)}
+}
+const ESCENAS={ojo,macula,fondo,vision,lentes,postura};
+const CLAVES=['luz','mac','etq','vitreo','flot','desgarro','dest','desp','laser','gas','vitrex','instr','gotas','blef','aguja','farm','hemov',
+  'drusas','atrofia','neo','fluido','sangre','fuga','quistes','mer','arr','pel','tracV','agujero','gasM',
+  'catar','faco','sinCrist','lio','cerclaje','crio','tinte','bl','bi','bc','halo','noche','giro','lug','frente','gasP','etqP',
+  'cy','cp','cz','ctx','cty','etqF','micro','hemo','exud','isq','neoF','laserF','oclu','edemaF','farmF','borr','mancha','dist','cortina','moscas','destV','niebla','sector'];
+const lleno=p=>{const o={};for(const k of CLAVES)o[k]=(p&&p[k])||0;return o};
+
+/* =====================================================================
+   Los temas: cada paso es una escena (e), su estado (p), un título (t) y una frase (s)
+   ===================================================================== */
+const TEMAS=[
+{id:'ojo',g:'Para empezar',n:'Cómo funciona el ojo',r:'La retina y la mácula, en un minuto.',mini:2,pasos:[
+  {e:'ojo',p:{etq:1},t:'El ojo por dentro',s:'Funciona como una cámara: la luz entra por delante y la retina, al fondo, recoge la imagen.'},
+  {e:'ojo',p:{luz:1},t:'La luz llega a la retina',s:'La córnea y el cristalino la enfocan sobre el fondo del ojo.'},
+  {e:'ojo',p:{luz:1,mac:1},t:'La mácula',s:'Es el centro de la retina. Con ella leemos, reconocemos las caras y vemos los detalles.'},
+  {e:'macula',p:{etq:1},t:'La mácula, de cerca',s:'Varias capas muy finas trabajan juntas. Debajo, la coroides las alimenta.'},
+  {e:'vision',p:{},t:'Visión normal',s:'Con la mácula sana, las líneas se ven rectas y el centro, nítido.'}]},
+
+{id:'dmae-seca',g:'Enfermedades de la mácula',n:'DMAE seca',r:'Degeneración macular asociada a la edad, forma seca.',mini:2,pasos:[
+  {e:'macula',p:{etq:1},t:'Una mácula sana',s:'Las células que captan la luz descansan sobre una capa que las nutre y las limpia.'},
+  {e:'macula',p:{drusas:1},t:'Aparecen depósitos',s:'Con la edad se acumulan depósitos amarillos, las drusas, debajo de la retina.'},
+  {e:'macula',p:{drusas:1,atrofia:.5},t:'Las células se desgastan',s:'Poco a poco, algunas células del centro dejan de funcionar.'},
+  {e:'macula',p:{drusas:1,atrofia:1},t:'Atrofia',s:'En fases avanzadas queda una zona central sin células que capten la luz.'},
+  {e:'vision',p:{borr:.55,mancha:.5},t:'Qué nota usted',s:'Visión central borrosa o una mancha en el centro. La visión de los lados se conserva.'},
+  {e:'vision',p:{dist:.75},t:'Vigile su visión en casa',s:'Mire una cuadrícula con cada ojo por separado. Si las líneas se tuercen o aparece una mancha nueva, avísenos pronto.'}]},
+
+{id:'dmae-humeda',g:'Enfermedades de la mácula',n:'DMAE húmeda',r:'Vasos anormales que encharcan la mácula.',mini:2,pasos:[
+  {e:'macula',p:{drusas:.6},t:'El punto de partida',s:'Una mácula con depósitos por la edad.'},
+  {e:'macula',p:{drusas:.6,neo:1},t:'Crecen vasos anormales',s:'Desde la coroides crecen vasos nuevos y frágiles hacia la retina.'},
+  {e:'macula',p:{drusas:.6,neo:1,fluido:1,sangre:.85},t:'Pierden líquido y sangre',s:'La mácula se encharca y se deforma.'},
+  {e:'vision',p:{dist:1,mancha:.45},t:'Qué nota usted',s:'Líneas torcidas y una mancha central que aparece en días o semanas.'},
+  {e:'macula',p:{drusas:.6,neo:1,fluido:1,sangre:.85,farm:1},t:'El tratamiento',s:'Un medicamento inyectado dentro del ojo frena esos vasos.'},
+  {e:'macula',p:{drusas:.6,neo:.35,fluido:.04,sangre:.1},t:'La mácula se seca',s:'El líquido se reabsorbe. El efecto se agota con el tiempo: por eso hacen falta inyecciones y revisiones repetidas.'}]},
+
+{id:'edema-diabetico',g:'Enfermedades de la mácula',n:'Edema macular diabético',r:'La mácula se hincha por la diabetes.',mini:2,pasos:[
+  {e:'macula',p:{etq:1},t:'Vasos muy finos',s:'La retina se alimenta por vasos diminutos que la recorren por dentro.'},
+  {e:'macula',p:{fuga:1},t:'El azúcar los daña',s:'Con los años, la diabetes debilita sus paredes y empiezan a perder líquido.'},
+  {e:'macula',p:{fuga:1,quistes:1},t:'La mácula se hincha',s:'El líquido se acumula dentro de la retina, como en una esponja mojada. Eso es el edema.'},
+  {e:'vision',p:{borr:.7,dist:.3},t:'Qué nota usted',s:'Visión borrosa, sobre todo al leer. Al principio puede no notar nada.'},
+  {e:'macula',p:{fuga:1,quistes:1,farm:1},t:'El tratamiento',s:'Inyecciones dentro del ojo y, a veces, láser, para frenar las fugas y secar la mácula.'},
+  {e:'macula',p:{fuga:.15,quistes:.08},t:'Su parte también cuenta',s:'Controlar el azúcar, la tensión y el colesterol protege la retina.'}]},
+
+{id:'agujero-macular',g:'Enfermedades de la mácula',n:'Agujero macular',r:'Una pequeña rotura en el centro de la mácula.',mini:2,pasos:[
+  {e:'macula',p:{etq:1},t:'El centro de la mácula',s:'Es la zona más fina de la retina y la que da la visión de detalle.'},
+  {e:'macula',p:{tracV:1},t:'El gel del ojo tira del centro',s:'Al separarse de la retina con la edad, puede quedarse enganchado justo ahí.'},
+  {e:'macula',p:{tracV:.25,agujero:1},t:'Se abre un agujero',s:'Es pequeño, pero está en el punto que más usamos para ver.'},
+  {e:'vision',p:{mancha:.6,dist:.6},t:'Qué nota usted',s:'Una mancha en el centro y letras que faltan o se deforman.'},
+  {e:'macula',p:{agujero:1,gasM:1},t:'La operación',s:'Se opera por dentro del ojo: se libera el tirón y se deja una burbuja de gas que ayuda a cerrarlo.'},
+  {e:'macula',p:{gasM:.25},t:'El agujero se cierra',s:'Puede que le pidamos mantener la cabeza en una postura unos días. La visión mejora poco a poco.'}]},
+
+{id:'membrana',g:'Enfermedades de la mácula',n:'Membrana epirretiniana',r:'Una telilla que arruga la mácula.',mini:2,pasos:[
+  {e:'macula',p:{etq:1},t:'Una mácula lisa',s:'Su superficie es lisa, como una sábana bien estirada.'},
+  {e:'macula',p:{mer:1},t:'Crece una telilla',s:'Con los años puede formarse una membrana muy fina encima.'},
+  {e:'macula',p:{mer:1,arr:1},t:'Se encoge y arruga la mácula',s:'Como el celofán cuando se contrae.'},
+  {e:'vision',p:{dist:.9,borr:.3},t:'Qué nota usted',s:'Líneas torcidas y visión algo borrosa. Muchas veces molesta poco y solo se vigila.'},
+  {e:'macula',p:{mer:1,arr:.7,pel:.6},t:'Si molesta, se opera',s:'Por dentro del ojo, se retira la membrana con unas pinzas muy finas.'},
+  {e:'macula',p:{arr:.15,pel:1},t:'La mácula se alisa',s:'La mejoría es lenta, a lo largo de meses, y las líneas pueden no quedar del todo rectas.'}]},
+
+{id:'retinopatia-diabetica',g:'Enfermedades de la retina',n:'Retinopatía diabética',r:'El daño de la diabetes en los vasos de la retina.',mini:3,pasos:[
+  {e:'fondo',p:{etqF:1},t:'El fondo del ojo',s:'Así vemos su retina en la consulta: el nervio, la mácula y los vasos.'},
+  {e:'fondo',p:{micro:1,hemo:.5},t:'Primeros daños',s:'La diabetes debilita los vasos: aparecen pequeñas dilataciones y sangrados. Ni duele ni se nota.'},
+  {e:'fondo',p:{micro:1,hemo:1,exud:1,isq:1},t:'La retina sufre',s:'Algunas zonas pierden líquido y otras se quedan sin riego.'},
+  {e:'fondo',p:{micro:1,hemo:1,exud:1,isq:1,neoF:1},t:'Vasos nuevos, pero malos',s:'La retina sin riego fabrica vasos frágiles que pueden sangrar.'},
+  {e:'fondo',p:{micro:1,hemo:1,exud:1,isq:1,neoF:1,hemov:1},t:'Sangrado dentro del ojo',s:'Si sangran, la visión se nubla de golpe. Es lo que queremos evitar.'},
+  {e:'fondo',p:{micro:1,hemo:.6,exud:.5,isq:.5,neoF:.2,laserF:1},t:'El tratamiento',s:'Láser o inyecciones para frenar esos vasos. Y revisiones del fondo de ojo aunque vea bien.'}]},
+
+{id:'oclusion-venosa',g:'Enfermedades de la retina',n:'Oclusión venosa',r:'Una vena de la retina se atasca.',mini:2,pasos:[
+  {e:'fondo',p:{etqF:1},t:'Arterias y venas',s:'Las arterias traen la sangre a la retina y las venas se la llevan.'},
+  {e:'fondo',p:{oclu:.3},t:'Una vena se atasca',s:'Un tapón bloquea una vena de la retina y la sangre no puede salir.'},
+  {e:'fondo',p:{oclu:1},t:'La sangre se acumula',s:'La vena se hincha y la retina de esa zona se llena de hemorragias.'},
+  {e:'fondo',p:{oclu:1,edemaF:1},t:'La mácula se hincha',s:'Si el líquido llega al centro, baja la visión.'},
+  {e:'vision',p:{borr:.55,sector:.8},t:'Qué nota usted',s:'Visión borrosa o una zona oscura en un ojo, de repente y sin dolor.'},
+  {e:'fondo',p:{oclu:.6,edemaF:.1,farmF:1},t:'El tratamiento',s:'Inyecciones para secar la mácula y controles para vigilar la retina. Conviene revisar la tensión, el azúcar y el colesterol.'}]},
+
+{id:'desprendimiento',g:'Enfermedades de la retina',n:'Desprendimiento de retina',r:'La retina se despega: es una urgencia.',mini:3,pasos:[
+  {e:'ojo',p:{etq:1},t:'La retina tapiza el ojo',s:'Es una lámina fina pegada a la pared, como el papel pintado.'},
+  {e:'ojo',p:{vitreo:1,flot:1},t:'El gel del ojo se encoge',s:'Con la edad, el vítreo se separa de la retina. Suele ser inofensivo y produce moscas volantes.'},
+  {e:'ojo',p:{vitreo:1,flot:1,desgarro:1,dest:1},t:'A veces la desgarra',s:'Si tira con fuerza, puede romper la retina. Se notan destellos de luz.'},
+  {e:'ojo',p:{vitreo:1,flot:1,desgarro:1,desp:.6},t:'La retina se despega',s:'El líquido pasa por el desgarro y va levantando la retina.'},
+  {e:'vision',p:{moscas:1,destV:1,cortina:.55},t:'Señales de alarma',s:'Moscas nuevas, destellos o una sombra como una cortina: acuda a urgencias de oftalmología.'},
+  {e:'ojo',p:{vitreo:1,desgarro:1,laser:1},t:'Si se detecta a tiempo',s:'Un desgarro sin desprendimiento se puede sellar con láser en la consulta.'},
+  {e:'ojo',p:{desgarro:1,laser:1,vitrex:1,gas:.8},t:'Si ya se ha despegado',s:'Hay que operar para volver a pegarla. Cuanto antes, mejor para la visión.'}]},
+
+{id:'inyeccion',g:'Tratamientos y cirugía de la retina',n:'Inyección intravítrea',r:'Cómo es, paso a paso, y qué esperar después.',mini:3,pasos:[
+  {e:'ojo',p:{gotas:1},t:'Anestesia en gotas',s:'Dormimos la superficie del ojo con gotas.'},
+  {e:'ojo',p:{blef:1},t:'Limpieza y preparación',s:'Desinfectamos el ojo y los párpados, y colocamos un separador para que no tenga que preocuparse de parpadear.'},
+  {e:'ojo',p:{blef:1,aguja:1},t:'La inyección',s:'Con una aguja muy fina, por la parte blanca del ojo. Dura unos segundos; se nota presión.'},
+  {e:'ojo',p:{blef:1,aguja:1,farm:.5},t:'El medicamento queda dentro',s:'Se deposita en el gel que rellena el ojo.'},
+  {e:'ojo',p:{farm:1,mac:1},t:'Y llega a la mácula',s:'Actúa durante semanas, justo donde hace falta.'},
+  {e:'vision',p:{moscas:.6},t:'Después, es normal',s:'Ojo rojo, sensación de arenilla y alguna mancha flotante durante unos días.'},
+  {e:'vision',p:{niebla:.8,mancha:.3},t:'Llámenos si…',s:'Tiene dolor que va a más, pierde visión o el ojo se pone muy rojo en los días siguientes.'}]},
+
+{id:'vitrectomia',g:'Tratamientos y cirugía de la retina',n:'Vitrectomía',r:'La operación por dentro del ojo.',mini:2,pasos:[
+  {e:'ojo',p:{etq:1},t:'Una operación dentro del ojo',s:'Trabajamos en el interior, sobre el gel vítreo y la retina.'},
+  {e:'ojo',p:{instr:.3},t:'Tres entradas diminutas',s:'Se hacen en la parte blanca del ojo. Normalmente no necesitan puntos.'},
+  {e:'ojo',p:{instr:1},t:'Luz e instrumentos',s:'Una luz ilumina el interior y un instrumento muy fino corta y aspira.'},
+  {e:'ojo',p:{instr:1,vitrex:1},t:'Se retira el gel',s:'Se sustituye por líquido. El ojo funciona bien sin él.'},
+  {e:'ojo',p:{vitrex:1,gas:.85},t:'A veces, gas o aceite',s:'Una burbuja sujeta la retina por dentro mientras cicatriza. Con gas, verá muy borroso unos días.'},
+  {e:'ojo',p:{vitrex:1,gas:.4},t:'Después',s:'La burbuja de gas se va sola. Mientras esté, no puede viajar en avión ni subir a gran altura.'}]},
+
+{id:'vitrectomia-desprendimiento',g:'Tratamientos y cirugía de la retina',n:'Vitrectomía por desprendimiento',r:'El gas, cómo flota y la postura según el desgarro.',mini:5,pasos:[
+  {e:'ojo',p:{vitreo:1,desgarro:1,desp:.6},t:'La retina está despegada',s:'El gel tiró de la retina, la rompió y el líquido pasó por debajo.'},
+  {e:'ojo',p:{desgarro:1,desp:.6,instr:1,vitrex:1},t:'Se retira el gel',s:'Por tres entradas diminutas se quita el gel que tiraba de la retina.'},
+  {e:'ojo',p:{desgarro:1,instr:1,vitrex:1,laser:1},t:'Se aplana y se sella',s:'Se saca el líquido de debajo y se suelda el borde del desgarro con láser o frío.'},
+  {e:'ojo',p:{desgarro:1,laser:1,vitrex:1,gas:.85},t:'Se deja una burbuja de gas',s:'Hace de escayola por dentro: sujeta la retina mientras la soldadura cicatriza.'},
+  {e:'postura',p:{gasP:.35,lug:-PI/2},t:'El gas siempre sube',s:'Dentro del ojo la burbuja flota hacia lo más alto, como el aire en una botella.'},
+  {e:'postura',p:{gasP:.55,lug:-PI/2,etqP:1},t:'Desgarro arriba: cabeza erguida',s:'Sentado o de pie, la burbuja lo tapa. Para dormir, incorporado.'},
+  {e:'postura',p:{gasP:.55,lug:0,etqP:1,frente:1,giro:-PI/2},t:'Desgarro a un lado: sobre el lado contrario',s:'Tumbado de lado, el desgarro queda arriba y la burbuja se apoya en él.'},
+  {e:'postura',p:{gasP:.55,lug:0,etqP:1,giro:-PI/2},t:'Desgarro atrás: boca abajo',s:'Mirando al suelo, el fondo del ojo queda arriba y la burbuja lo cubre.'},
+  {e:'postura',p:{gasP:.55,lug:PI/2,etqP:1},t:'Desgarro abajo: erguido no se tapa',s:'El gas flota hacia arriba y el desgarro, que está abajo, queda sin cubrir.'},
+  {e:'postura',p:{gasP:.55,lug:PI/2,etqP:1,giro:-1.95},t:'Desgarro abajo: boca abajo',s:'Mirando al suelo, con la cabeza algo más baja, la parte inferior del ojo sube y la burbuja alcanza el desgarro.'},
+  {e:'postura',p:{gasP:.2,lug:-PI/2,etqP:1},t:'Mientras tenga gas',s:'Se reabsorbe solo y la visión vuelve poco a poco. No vuele ni suba a gran altura, y avise si van a anestesiarle.'}]},
+
+{id:'cerclaje',g:'Tratamientos y cirugía de la retina',n:'Cerclaje escleral',r:'Una banda por fuera del ojo para pegar la retina.',mini:3,pasos:[
+  {e:'ojo',p:{vitreo:1,desgarro:1,desp:.6},t:'La retina está despegada',s:'El líquido pasa por el desgarro y la separa de la pared.'},
+  {e:'ojo',p:{vitreo:1,desgarro:1,desp:.6,crio:1},t:'Se opera por fuera del ojo',s:'Sin entrar en él, se localiza el desgarro y se trata con frío para que cicatrice.'},
+  {e:'ojo',p:{vitreo:1,desgarro:1,desp:.45,crio:.0,cerclaje:1},t:'Una banda de silicona',s:'Se cose alrededor del ojo, como un cinturón, bajo los músculos.'},
+  {e:'ojo',p:{vitreo:1,desgarro:1,desp:.12,cerclaje:1,laser:1},t:'La pared se acerca a la retina',s:'La banda hunde la pared, cierra el desgarro y afloja el tirón del gel.'},
+  {e:'ojo',p:{vitreo:1,desgarro:1,cerclaje:1,laser:1},t:'La retina se pega',s:'El líquido se reabsorbe y la cicatriz la mantiene en su sitio.'},
+  {e:'ojo',p:{vitreo:1,desgarro:1,cerclaje:1,laser:1,luz:1},t:'Después',s:'La banda se queda para siempre; ni se ve ni se nota. Es habitual que cambie la graduación de las gafas.'}]},
+
+{id:'vitrectomia-agujero',g:'Tratamientos y cirugía de la retina',n:'Vitrectomía por agujero macular',r:'Cómo se cierra el agujero y por qué la postura.',mini:3,pasos:[
+  {e:'macula',p:{agujero:1,tracV:.25},t:'El agujero',s:'Una rotura pequeña en el centro de la mácula, que no se cierra sola.'},
+  {e:'ojo',p:{instr:1,vitrex:1},t:'Se retira el gel',s:'Por tres entradas diminutas se quita el gel que tiraba del centro.'},
+  {e:'macula',p:{agujero:1,mer:.7,tinte:1,pel:.55},t:'Se pela una capa finísima',s:'Se tiñe y se retira la capa más superficial de la retina alrededor del agujero, para que los bordes queden sueltos.'},
+  {e:'macula',p:{agujero:1,gasM:1},t:'Burbuja de gas',s:'El gas se apoya sobre el agujero y mantiene secos sus bordes para que se junten.'},
+  {e:'postura',p:{gasP:.6,lug:0,etqP:2,giro:-PI/2},t:'Postura boca abajo',s:'La mácula está en el fondo del ojo: mirando al suelo queda arriba y el gas la cubre. Le diremos cuántos días.'},
+  {e:'macula',p:{gasM:.2},t:'El agujero se cierra',s:'Con gas verá muy borroso; al reabsorberse, la visión mejora a lo largo de meses. No vuele mientras tenga gas.'}]},
+
+{id:'vitrectomia-membrana',g:'Tratamientos y cirugía de la retina',n:'Vitrectomía por membrana epirretiniana',r:'Cómo se retira la telilla que arruga la mácula.',mini:3,pasos:[
+  {e:'macula',p:{mer:1,arr:1},t:'La membrana',s:'Una telilla sobre la mácula que, al encogerse, la arruga.'},
+  {e:'ojo',p:{instr:1,vitrex:1},t:'Se retira el gel',s:'Por tres entradas diminutas, para poder trabajar sobre la mácula.'},
+  {e:'macula',p:{mer:1,arr:1,tinte:1},t:'Se tiñe para verla',s:'Es transparente: un colorante la hace visible.'},
+  {e:'macula',p:{mer:1,arr:.7,tinte:1,pel:.6},t:'Se pela con unas pinzas',s:'Se despega con cuidado de la superficie de la retina.'},
+  {e:'macula',p:{arr:.15,pel:1},t:'La mácula se va alisando',s:'Despacio, a lo largo de meses. Las líneas pueden no quedar del todo rectas.'},
+  {e:'vision',p:{dist:.35},t:'Después',s:'Si no está operado de cataratas, es frecuente que la catarata avance tras la vitrectomía.'}]},
+
+{id:'catarata',g:'Catarata',n:'Cirugía de catarata',r:'Qué es la catarata y cómo se opera.',mini:5,pasos:[
+  {e:'ojo',p:{luz:1},t:'El cristalino',s:'Es la lente natural del ojo: enfoca la luz sobre la retina.'},
+  {e:'ojo',p:{catar:1},t:'La catarata',s:'Con los años el cristalino se vuelve opaco y deja pasar peor la luz.'},
+  {e:'vision',p:{niebla:.75},t:'Qué nota usted',s:'Visión nublada, deslumbramiento con las luces y colores más apagados.'},
+  {e:'ojo',p:{catar:1,faco:1},t:'La operación',s:'Con gotas de anestesia y por una incisión muy pequeña, los ultrasonidos deshacen el cristalino y se aspira.'},
+  {e:'ojo',p:{faco:.0,sinCrist:1},t:'Queda su envoltura',s:'La bolsa transparente que envolvía el cristalino se conserva.'},
+  {e:'ojo',p:{sinCrist:1,lio:1},t:'Se coloca una lente',s:'Entra plegada por la misma incisión y se despliega dentro de la bolsa. Se queda para siempre.'},
+  {e:'ojo',p:{sinCrist:1,lio:1,luz:1},t:'La luz vuelve a enfocarse',s:'La lente se calcula a medida para su ojo. Hay varios tipos: véalos en el simulador de lentes.'}]},
+
+{id:'lentes',g:'Catarata',n:'Simulador de lentes',r:'Monofocal, monofocal plus, EDOF y trifocal, comparadas.',mini:3,pasos:[
+  {e:'lentes',p:{},t:'Tres distancias',s:'Usamos la vista de lejos, a media distancia y de cerca. La lente decide cuáles quedan nítidas sin gafas.'},
+  {e:'lentes',p:{bi:2.29,bc:6.56,halo:.1},t:'Monofocal',s:'Enfoca a una sola distancia, normalmente de lejos. Para el ordenador y para leer hacen falta gafas.'},
+  {e:'lentes',p:{bi:1.8,bc:5.61,halo:.1},t:'Monofocal plus',s:'Como la monofocal, con una pequeña ganancia en la visión intermedia. Para leer siguen haciendo falta gafas.'},
+  {e:'lentes',p:{bi:.84,bc:2.84,halo:.3},t:'Foco extendido (EDOF)',s:'Buena visión de lejos e intermedia. Para leer suele hacer falta una ayuda.'},
+  {e:'lentes',p:{bl:.05,bi:.84,bc:.84,halo:.45},t:'Trifocal',s:'Lejos, intermedia y cerca. Es la que da más independencia de las gafas.'},
+  {e:'lentes',p:{noche:1,bi:2.29,bc:6.56,halo:.1},t:'De noche, con monofocal',s:'Las luces se ven limpias, con pocos halos.'},
+  {e:'lentes',p:{noche:1,bl:.05,bi:.84,bc:.84,halo:.45},t:'De noche, con trifocal',s:'Algunas personas notan halos alrededor de las luces. En los estudios, la diferencia con las otras lentes es pequeña.'},
+  {e:'lentes',p:{},t:'¿Cuál me conviene?',s:'Depende de su ojo y de su día a día. No todos los ojos son candidatos a todas las lentes: lo decidimos juntos.'}]},
+];
+
+/* =====================================================================
+   Motor: transición entre pasos y animación continua
+   ===================================================================== */
+/* Encuadres de cámara de algunos pasos (giro cy, inclinación cp, acercamiento cz, punto de mira ctx/cty) */
+const CAM={ojo:{2:{cz:.24,ctx:.45,cy:-.2}},
+  catarata:{1:{cz:.36,ctx:-.62},3:{cz:.36,ctx:-.62},4:{cz:.36,ctx:-.62},5:{cz:.36,ctx:-.62}},
+  inyeccion:{0:{cz:.26,ctx:-.7,cy:-.25},1:{cz:.26,ctx:-.7,cy:-.25},2:{cz:.1,ctx:-.25,cty:.15},3:{cz:.1,ctx:-.25,cty:.15}},
+  desprendimiento:{2:{cz:.28,ctx:.1,cty:.5,cp:-.08},5:{cz:.28,ctx:.1,cty:.5,cp:-.08}},
+  cerclaje:{1:{cz:.12,cty:.3},2:{cp:.16},3:{cp:.16}},
+  'vitrectomia-desprendimiento':{2:{cz:.2,ctx:.1,cty:.4}}};
+for(const id in CAM){const tm=TEMAS.find(x=>x.id===id);for(const i in CAM[id])Object.assign(tm.pasos[i].p,CAM[id][i])}
+const $=i=>document.getElementById(i);
+const lienzo=$('lienzo'),g=lienzo.getContext('2d');
+let tema=null,paso=0,desde=null,hacia=null,escDesde=null,escHacia=null,t0=0,rafId=0;
+const DUR=1700,suave=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+
+/* estado del que parte una escena: el del paso anterior más cercano que la use (o vacío) */
+function previo(i,esc){for(let k=i-1;k>=0;k--)if(tema.pasos[k].e===esc)return lleno(tema.pasos[k].p);return lleno()}
+function actual(ahora){const k=suave(cl((ahora-t0)/DUR)),o={};for(const c of CLAVES)o[c]=lp(desde[c],hacia[c],k);return o}
+function irA(i,repetir){
+  const ahora=performance.now(),p=tema.pasos[i],mismo=hacia&&escHacia===p.e&&!repetir;
+  escDesde=escHacia;const viejo=hacia?actual(ahora):null;
+  desde=mismo?viejo:previo(i,p.e);if(repetir&&i>0&&tema.pasos[i-1].e===p.e)desde=lleno(tema.pasos[i-1].p);
+  salida=mismo||!viejo?null:{e:escDesde,p:viejo};
+  hacia=lleno(p.p);escHacia=p.e;t0=ahora;paso=i;
+  $('t-h').textContent=p.t;$('t-p').textContent=p.s;const tx=$('texto');tx.classList.remove('cambia');void tx.offsetWidth;tx.classList.add('cambia');
+  [...$('puntos').children].forEach((d,k)=>d.classList.toggle('on',k===i));
+  $('b-ant').disabled=i===0;$('b-sig').textContent=i===tema.pasos.length-1?'Terminar':'Siguiente ›';
+  if(!repetir)try{history.replaceState(null,'','#'+tema.id+'/'+(i+1))}catch(e){}
+}
+let salida=null;
+/* =====================================================================
+   MOTOR 3D · El ojo se dibuja trazando rayos sobre un modelo matemático (WebGL, sin librerías).
+   El corte deja ver el interior; el gas obedece a la gravedad aunque el ojo gire.
+   Si el dispositivo no tiene WebGL se usan las escenas planas de siempre.
+   ===================================================================== */
+const nz=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l]};
+const v3=v=>'vec3('+v.map(x=>x.toFixed(4)).join(',')+')';
+const TD3=nz([.55,.8,-.2]),ND3=nz([.88,-.40,-.25]),TT3=nz([.05,.95,-.3]);
+const D1=nz([-.62,.72,-.30]),D2=nz([-.62,-.72,-.30]),D3i=nz([-.45,-.5,-.74]),DN=nz([-.6,.76,-.25]);
+const U3=['Desp','Desg','Vit','Gel','Flot','GasF','Hemov','Instr','Aguja','Farm','Catar','Faco','SinC','Lio','Cerc','Crio','Laser','Blef'];
+const VS3='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const FS3=`precision highp float;
+uniform vec2 uRes;uniform vec3 uRo;uniform mat3 uCam;uniform mat3 uEye;uniform vec3 uT;uniform float uTime;
+${U3.map(n=>'uniform float u'+n+';').join('')}
+float oC,oL,oG,oA,oF,oB,oI;
+const vec3 LK=vec3(.4027,.6712,.4922);
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+float cap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
+float bulge(vec3 d){float a=acos(clamp(dot(d,${v3(TD3)}),-1.,1.));float w=.5+.45*uDesp;return uDesp*.36*exp(-a*a/(w*w));}
+float ind(float x){float q=(x-.08)/.17;return uCerc*.10*exp(-q*q);}
+vec3 tipLuz(){float k=clamp((uInstr-.3)/.7,0.,1.);return mix(${v3(D1)}*1.05,vec3(.22,.12,-.22),k);}
+vec2 U(vec2 a,float d,float m){return d<a.x?vec2(d,m):a;}
+vec2 map(vec3 pw){
+  vec3 pe=uEye*pw;float r=length(pe);vec3 dir=pe/max(r,.0001);float ryz=length(pe.yz);
+  float ro=1.-ind(pe.x);vec2 res=vec2(1e5,0.);
+  float d=max(r-ro,(ro-.085)-r);d=max(d,-(pe.x+.86));res=U(res,d,1.);
+  float rr=ro-.10-bulge(dir);
+  d=abs(r-rr)-.014;d=max(d,-(pe.x+.62));
+  if(uDesg>.01){float rT=1.-ind(uT.x)-.10-bulge(uT);d=max(d,.085*uDesg-length(pe-uT*rT));}
+  res=U(res,d,2.);
+  d=max(cap(pe,${v3(ND3)}*.97,${v3(ND3)}*1.55,.15),(ro-.03)-r);res=U(res,d,3.);
+  d=max(abs(pe.x+.80)-.016,ryz-.5);d=max(d,.17-ryz);res=U(res,d,4.);
+  if(uCerc>.01){vec2 q=vec2(ryz-(ro+.035),pe.x-.08);d=length(max(abs(q)-vec2(.012,.075),0.))-.012;res=U(res,d,5.);}
+  if(uInstr>.01){float k1=clamp(uInstr*3.,0.,1.),k=clamp((uInstr-.3)/.7,0.,1.);
+    d=cap(pe,${v3(D1)}*.98,${v3(D1)}*1.13,.045*k1);d=min(d,cap(pe,${v3(D2)}*.98,${v3(D2)}*1.13,.045*k1));d=min(d,cap(pe,${v3(D3i)}*.98,${v3(D3i)}*1.45,.035*k1));
+    d=min(d,cap(pe,${v3(D1)}*2.7,tipLuz(),.02*k1));
+    d=min(d,cap(pe,${v3(D2)}*2.7,mix(${v3(D2)}*1.05,vec3(.18,-.14,-.25),k),.024*k1));res=U(res,d,6.);}
+  if(uAguja>.01){vec3 tn=${v3(DN)}*mix(2.1,.5,uAguja);
+    res=U(res,cap(pe,tn,tn+${v3(DN)}*.6,.012),6.);res=U(res,cap(pe,tn+${v3(DN)}*.66,tn+${v3(DN)}*1.25,.085),7.);
+    res=U(res,cap(pe,tn+${v3(DN)}*1.25,tn+${v3(DN)}*(1.75-.4*uFarm),.03),6.);}
+  if(uCrio>.01)res=U(res,cap(pe,uT*mix(2.3,1.07,uCrio),uT*2.9,.05),6.);
+  if(uFaco>.01){vec3 A=vec3(-2.3,.75,-.12),tf=mix(A*.85,vec3(-.72,.08,-.05),uFaco),u=normalize(A-tf);
+    d=min(cap(pe,tf,tf+u*.6,.026),cap(pe,tf+u*.6,tf+u*1.6,.07));res=U(res,d,6.);}
+  if(uBlef>.01){d=length(vec2(ryz-.6,pe.x+.83))-.034;d=max(d,.40-abs(pe.y)+.5*(1.-uBlef));
+    res=U(res,d,6.);}
+  if(uFlot>.01){float rf=.035*uFlot,s=uTime*.5;
+    d=length(pe-vec3(-.1+.04*sin(s),.15+.03*cos(s*1.3),-.25))-rf;d=min(d,length(pe-vec3(.25+.03*cos(s*.8),-.2+.04*sin(s),-.4))-rf*.8);
+    d=min(d,length(pe-vec3(.1+.03*sin(s*1.1),.3,-.15+.03*cos(s))-vec3(0.))-rf*.7);d=min(d,length(pe-vec3(-.3,-.1+.04*sin(s*.7),-.35))-rf*.9);res=U(res,d,8.);}
+  if(uLio>.01){d=min(cap(pe,vec3(-.66,.18*uLio,-.02),vec3(-.66,.31*uLio,-.13),.012),cap(pe,vec3(-.66,-.18*uLio,-.02),vec3(-.66,-.31*uLio,-.13),.012));res=U(res,d,9.);}
+  if(oC<.5){d=abs(length(pe-vec3(-.60,0.,0.))-.55)-.02;d=max(d,pe.x+.86);res=U(res,d,10.);}
+  if(oL<.5&&uSinC<.98){float k=1.-uSinC*.97;vec3 q=(pe-vec3(-.66,0.,0.))/(vec3(.12,.30,.30)*k);res=U(res,(length(q)-1.)*.12*k,11.);}
+  if(oG<.5&&uGel>.01)res=U(res,length(pe-vec3(-.06*uVit,0.,0.))-mix(.86,.74,uVit),12.);
+  if(oA<.5&&uGasF>.01){d=max(r-.875,(.875-1.75*uGasF)-pw.y);res=U(res,d,13.);}
+  if(oF<.5&&uDesp>.02){d=max(r-(ro-.085),(rr+.014)-r);d=max(d,-(pe.x+.62));res=U(res,d,14.);}
+  if(oB<.5&&uHemov>.01){d=max(r-.86,pw.y-(-.86+.95*uHemov));res=U(res,d,15.);}
+  if(oI<.5&&uLio>.01){d=max(abs(pe.x+.66)-.02,ryz-.2*uLio);res=U(res,d,16.);}
+  res.x=max(res.x,pw.z);
+  return res;}
+float march(vec3 ro,vec3 rd,float t0,out float m){float t=t0;m=0.;for(int i=0;i<90;i++){vec2 h=map(ro+rd*t);if(h.x<.0012*(1.+t*.3)){m=h.y;return t;}t+=h.x*.72;if(t>11.)break;}return -1.;}
+vec3 nrm(vec3 p){vec2 e=vec2(.0016,0.);return normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x));}
+vec3 fondoOjo(vec3 pe,vec3 dir){
+  vec3 c=vec3(.88,.43,.24);
+  vec2 q=pe.yz/(1.+max(pe.x,-.4)),qd=${v3(ND3)}.yz/(1.+${ND3[0].toFixed(4)}),v=q-qd;
+  float a=atan(v.y,v.x),rad=length(v);
+  float s1=abs(fract(a*7./6.2832+.32*sin(rad*6.+1.))-.5),w1=.055/(1.+rad*3.5);
+  float m1=(1.-smoothstep(w1,w1+.03,s1))*smoothstep(.05,.09,rad)*(1.-smoothstep(1.3,1.9,rad));
+  float par=mod(floor(a*7./6.2832+.32*sin(rad*6.+1.)),2.);
+  c=mix(c,mix(vec3(.78,.16,.12),vec3(.5,.08,.08),par),m1*.9);
+  float s2=abs(fract(a*17./6.2832+.5*sin(rad*9.))-.5),w2=.05/(1.+rad*2.);
+  c=mix(c,vec3(.7,.2,.14),(1.-smoothstep(w2,w2+.05,s2))*smoothstep(.3,.5,rad)*(1.-smoothstep(1.1,1.7,rad))*.55);
+  c*=1.-.38*exp(-dot(q,q)/.012);
+  c=mix(c,vec3(.99,.9,.62),smoothstep(.1,.075,rad));c=mix(c,vec3(1.,.97,.82),smoothstep(.045,.02,rad));
+  float at=acos(clamp(dot(dir,uT),-1.,1.));
+  if(uLaser>.01){vec3 e1=normalize(cross(uT,vec3(.3,.2,.93))),e2=cross(uT,e1);float ph=atan(dot(dir,e2),dot(dir,e1))/6.2832+.5;
+    float ce=floor(ph*9.);vec2 lo=vec2((fract(ph*9.)-.5)*1.25,(at-.21)/.085);float sp=smoothstep(.5,.3,length(lo))*step(ce/9.,uLaser*1.12-.1);
+    c=mix(c,vec3(1.,.94,.72),sp);c=mix(c,vec3(.55,.4,.2),sp*smoothstep(.2,.05,length(lo)));}
+  c=mix(c,vec3(.85,.95,1.),uCrio*exp(-at*at/.03)*.85);
+  c=mix(c,vec3(.96,.8,.7),clamp(bulge(dir)*5.,0.,.55));
+  return c;}
+vec3 alb(float m,vec3 pw,vec3 n){
+  vec3 pe=uEye*pw,ne=uEye*n;float r=length(pe);vec3 dir=pe/max(r,.0001);float ro=1.-ind(pe.x),fa=dot(ne,dir);
+  if(m<1.5){if(fa>.5){float v=noise(dir.yz*14.+dir.x*9.);return mix(vec3(.96,.94,.91),vec3(.9,.62,.58),smoothstep(.62,.9,v)*.5);}
+    if(fa<-.5)return vec3(.42,.16,.12);return (ro-r)<.048?vec3(.95,.93,.9):vec3(.66,.17,.12);}
+  if(m<2.5){if(fa<-.35)return fondoOjo(pe,dir);return mix(vec3(.96,.66,.55),vec3(.97,.8,.72),clamp(bulge(dir)*4.,0.,.6));}
+  if(m<3.5)return vec3(.94,.83,.56);
+  if(m<4.5){float a=atan(pe.z,pe.y),ry=length(pe.yz);return mix(vec3(.3,.17,.09),vec3(.62,.42,.2),noise(vec2(a*14.,ry*22.)))*(.75+.5*smoothstep(.17,.3,ry));}
+  if(m<5.5)return vec3(.22,.42,.68);
+  if(m<6.5)return vec3(.62,.66,.72);
+  if(m<7.5){vec3 tn=${v3(DN)}*mix(2.1,.5,uAguja);float h=dot(pe-tn,${v3(DN)});return h<1.2-.4*uFarm?vec3(.25,.55,.95):vec3(.93,.95,.98);}
+  if(m<8.5)return vec3(.26,.28,.32);
+  return vec3(.15,.45,.9);}
+vec3 shade(vec3 p,vec3 rd,float m){
+  vec3 n=nrm(p),a=alb(m,p,n);
+  float ao=1.;for(int i=0;i<3;i++){float h=.05+.09*float(i);ao-=max(h-map(p+n*h).x,0.)*.9/(1.+float(i));}ao=clamp(ao,.35,1.);
+  float nl=dot(n,LK),dif=max(nl,0.)*.7+.3*(nl*.5+.5),fill=max(dot(n,vec3(-.62,.1,.78)),0.);
+  vec3 c=a*(.36+.6*dif+.24*fill)*ao;
+  float sp=pow(max(dot(reflect(rd,n),LK),0.),m>5.5&&m<6.5?48.:26.);c+=sp*(m>5.5&&m<6.5?.85:(m<2.5?.22:.1));
+  if(uInstr>.3){vec3 lp=tipLuz()*uEye,l=lp-p;float dl=dot(l,l);c+=a*vec3(1.,.9,.62)*clamp((uInstr-.3)/.7,0.,1.)*1.1/(1.+5.*dl)*max(dot(n,normalize(l)),0.);}
+  return c;}
+vec3 bg(vec3 ro,vec3 rd){vec2 u=gl_FragCoord.xy/uRes;vec3 c=mix(vec3(.925,.945,.97),vec3(1.),smoothstep(-.1,.75,u.y));
+  if(rd.y<-.001){float t=(-1.42-ro.y)/rd.y;vec3 g=ro+rd*t;c*=1.-.2*exp(-dot(g.xz,g.xz)*.42);}return c;}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;vec3 rd=normalize(uCam*vec3(uv,1.9)),ro=uRo,col=vec3(0.);float tr=1.;
+  oC=0.;oL=0.;oG=0.;oA=0.;oF=0.;oB=0.;oI=0.;
+  float b=dot(ro,rd),h=b*b-(dot(ro,ro)-10.5);
+  if(h>0.){float t=max(-b-sqrt(h),0.);
+    for(int k=0;k<7;k++){float m;float th=march(ro,rd,t,m);if(th<0.)break;vec3 p=ro+rd*th;
+      if(m<9.5){oC=1.;oL=1.;oG=1.;oA=1.;oF=1.;oB=1.;oI=1.;col+=tr*shade(p,rd,m);tr=0.;break;}
+      vec3 n=nrm(p),lc;float fr=pow(1.-abs(dot(n,rd)),3.),a,sw;
+      if(m<10.5){lc=vec3(.72,.88,1.);a=.16+.6*fr;sw=1.;oC=1.;}
+      else if(m<11.5){lc=mix(vec3(.85,.93,1.),vec3(.68,.54,.30),uCatar);a=mix(.15+.4*fr,.96,uCatar);sw=.6;oL=1.;}
+      else if(m<12.5){lc=vec3(.6,.79,.98);a=(.06+.12*uVit+.3*fr*uVit)*uGel;sw=0.;oG=1.;}
+      else if(m<13.5){lc=vec3(.93,.97,1.);a=.52+.4*fr;sw=1.;if(n.y<-.8){a=.6;lc=vec3(.70,.86,1.);}oA=1.;}
+      else if(m<14.5){lc=vec3(1.,.8,.25);a=.5;sw=.1;oF=1.;}
+      else if(m<15.5){lc=vec3(.55,.04,.03);a=.82*uHemov;sw=0.;oB=1.;}
+      else{lc=vec3(.55,.78,1.);a=.22+.6*fr;sw=1.;oI=1.;}
+      col+=tr*(a*lc*(.78+.22*max(dot(n,LK),0.))+sw*.7*pow(max(dot(reflect(rd,n),LK),0.),60.));tr*=1.-a;t=th+.006;}}
+  col+=tr*bg(ro,rd);
+  gl_FragColor=vec4(pow(clamp(col,0.,1.),vec3(.4545)),1.);}`;
+/* Segundo programa 3D: la mácula (bloque de tejido con relieve) y el fondo de ojo (cuenco).
+   La escena plana de siempre se dibuja en una textura y se proyecta sobre la forma 3D. */
+const FS4=`precision highp float;
+uniform vec2 uRes;uniform vec3 uRo;uniform mat3 uCam;uniform sampler2D uTex;uniform float uModo;uniform vec4 uA,uB,uC;
+const vec3 LK=vec3(.4027,.6712,.4922);const vec3 VIT=vec3(.89,.94,.98);const vec3 NDF=vec3(.637,0.,-.771);
+float gs(float x,float w){float q=x/w;return exp(-q*q);}
+vec3 tx(vec2 q){return texture2D(uTex,vec2(q.x/1000.,1.-q.y/700.)).rgb;}
+float lum(vec3 c){return dot(c,vec3(.3,.5,.2));}
+float cap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
+vec3 bg(vec3 ro,vec3 rd){vec2 u=gl_FragCoord.xy/uRes;vec3 c=mix(vec3(.925,.945,.97),vec3(1.),smoothstep(-.1,.75,u.y));
+  if(rd.y<-.001){float t=(-1.25-ro.y)/rd.y;vec3 g=ro+rd*t;vec2 w=g.xz+vec2(0.,.6);c*=1.-.2*exp(-dot(w,w)*.3);}return c;}
+float db(float x,float z){return uA.x*22.*(gs(length(vec2(x-330.,z)),26.)+gs(length(vec2(x-425.,z)),32.)+gs(length(vec2(x-515.,z)),24.)+gs(length(vec2(x-610.,z)),30.)+gs(length(vec2(x-700.,z)),27.)+gs(length(vec2(x-380.,z+130.)),30.)+gs(length(vec2(x-560.,z+150.)),28.)+gs(length(vec2(x-660.,z+110.)),24.)+gs(length(vec2(x-470.,z+250.)),30.));}
+float yTop(float x,float z){float r=length(vec2(x-500.,z));
+  float yF=442.-db(x,z)-uA.y*62.*gs(r,170.);
+  float y=yF-214.+62.*gs(r,95.)*(1.-.9*uA.z)*(1.-.6*uA.w)-uA.z*45.*gs(r,220.)+uA.w*11.*sin(x*.085+z*.035)*gs(r,250.)-uB.x*44.*gs(r,38.);
+  float w=uB.y*64.;if(w>.5)y=mix(y,yF,1.-smoothstep(.72*w,w,r));return y;}
+float fT(vec3 p){return (350.-350.*p.y)-yTop(500.+350.*p.x,350.*p.z);}
+float mapF(vec3 p){float r=length(p);float d=max(abs(r-.965)-.035,p.z+.2079);return min(d,max(cap(p,NDF*.98,NDF*1.55,.14),.97-r));}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;vec3 rd=normalize(uCam*vec3(uv,1.9)),ro=uRo,col=pow(bg(ro,rd),vec3(.4545));
+  if(uModo<.5){
+    vec3 bmin=vec3(-1.4286,-1.,-1.25),bmax=vec3(1.4286,1.,0.),inv=1./rd,t1=(bmin-ro)*inv,t2=(bmax-ro)*inv,tn=min(t1,t2),tf=max(t1,t2);
+    float t0=max(max(tn.x,tn.y),tn.z),tE=min(min(tf.x,tf.y),tf.z);
+    if(t0<tE&&tE>0.){
+      vec3 p=ro+rd*t0;vec2 q=vec2(500.+350.*p.x,350.-350.*p.y);bool front=tn.z>=tn.x&&tn.z>=tn.y;
+      if(fT(p)>0.){vec3 c=tx(clamp(q,vec2(2.),vec2(998.,698.)));col=front?c:c*(tn.x>tn.y?.78:.9);}
+      else{
+        float dt=(tE-t0)/56.,t=t0;bool hit=false;
+        for(int i=0;i<56;i++){t+=dt;if(fT(ro+rd*t)>0.){hit=true;break;}}
+        if(hit){float a=t-dt,b=t;for(int i=0;i<7;i++){float m=.5*(a+b);if(fT(ro+rd*m)>0.)b=m;else a=m;}
+          vec3 h=ro+rd*b;float x=500.+350.*h.x,z=350.*h.z,r=length(vec2(x-500.,z));
+          vec3 n=normalize(vec3(yTop(x+3.,z)-yTop(x-3.,z),6.,yTop(x,z+3.)-yTop(x,z-3.)));
+          vec3 c=vec3(.965,.765,.68);
+          c=mix(c,vec3(.9,.56,.46),.35*smoothstep(.4,1.,sin(x*.05+2.*sin(z*.03))*sin(z*.045+1.5*sin(x*.02))));
+          float xp=790.-uB.w*620.;
+          c=mix(c,mix(vec3(.455,.506,.56),vec3(.18,.44,.82),uC.x),uB.z*.85*step(x,xp)*step(210.,x)*step(r,300.));
+          float w=uB.y*64.;if(w>.5)c=mix(c,vec3(.6,.3,.22),1.-smoothstep(.55*w,.8*w,r));
+          float dif=max(dot(n,LK),0.);c=c*(.5+.62*dif)+.22*pow(max(dot(reflect(rd,n),LK),0.),30.);
+          c*=1.-.18*smoothstep(-900.,-1250.*.35*10.,z*10.);
+          col=c;}
+        else col=mix(col,VIT,.3);
+        col=mix(col,VIT,.1);
+        if(front){vec3 c=tx(q);float a=smoothstep(.05,.16,distance(c,VIT)),wh=smoothstep(.85,.97,min(c.r,min(c.g,c.b)));col=mix(col,c,a*(1.-.45*wh));}
+      }
+    }
+  }else{
+    float t=1.;bool hit=false;
+    for(int i=0;i<90;i++){float d=mapF(ro+rd*t);if(d<.0015){hit=true;break;}t+=d*.85;if(t>12.)break;}
+    if(hit){vec3 p=ro+rd*t;vec2 e=vec2(.002,0.);
+      vec3 n=normalize(vec3(mapF(p+e.xyy)-mapF(p-e.xyy),mapF(p+e.yxy)-mapF(p-e.yxy),mapF(p+e.yyx)-mapF(p-e.yyx)));
+      float r=length(p);vec3 c;
+      if(n.z>.9&&p.z>-.215){c=r<.95?vec3(.97,.8,.72):(r<.968?vec3(.66,.17,.12):vec3(.95,.93,.9));col=c*(.75+.3*max(dot(n,LK),0.));}
+      else if(dot(n,p)<0.){float th=acos(clamp(-p.z/r,-1.,1.))/1.3614;vec2 d2=p.xy/max(length(p.xy),.0001),q=vec2(500.+305.*th*d2.x,350.-305.*th*d2.y);
+        c=tx(q);vec2 o=vec2(1.8,1.8);c*=1.+1.1*(lum(tx(q-o))-lum(tx(q+o)));
+        c*=.74+.34*max(dot(n,-rd),0.);col=c+.28*pow(max(dot(reflect(rd,n),LK),0.),50.);}
+      else{c=cap(p,NDF*.98,NDF*1.55,.14)<.01?vec3(.94,.83,.56):vec3(.95,.92,.89);float nl=dot(n,LK);col=c*(.45+.5*max(nl,0.)+.15*(nl*.5+.5))+.12*pow(max(dot(reflect(rd,n),LK),0.),26.);}
+    }
+  }
+  gl_FragColor=vec4(pow(clamp(col,0.,1.),vec3(uModo<.5?1.:1.)),1.);}`;
+let pr4=null,ul4={},tex4=null,TXC=null,TXG=null;
+function render4(e,p,t,V){
+  if(!TXC){TXC=document.createElement('canvas');TXC.width=1400;TXC.height=980;TXG=TXC.getContext('2d')}
+  TXG.setTransform(1.4,0,0,1.4,0,0);TXG.globalAlpha=1;TXG.fillStyle=e==='fondo'?'#d9713f':K.vit;TXG.fillRect(0,0,W,H);
+  ROT=[];try{ESCENAS[e](TXG,p,t)}finally{V.rot=ROT;ROT=null}
+  const c=gl.canvas;gl.viewport(0,0,c.width,c.height);gl.useProgram(pr4);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex4);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,TXC);
+  gl.uniform1i(ul4.uTex,0);gl.uniform2f(ul4.uRes,c.width,c.height);gl.uniform3fv(ul4.uRo,V.ro);gl.uniform1f(ul4.uModo,e==='fondo'?1:0);
+  gl.uniformMatrix3fv(ul4.uCam,false,[V.r[0],V.r[1],V.r[2],V.u[0],V.u[1],V.u[2],V.f[0],V.f[1],V.f[2]]);
+  gl.uniform4f(ul4.uA,p.drusas,p.fluido,p.quistes,p.arr);gl.uniform4f(ul4.uB,p.tracV,p.agujero,p.mer,p.pel);gl.uniform4f(ul4.uC,p.tinte,p.gasM,t,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+/* rótulos de la escena plana recolocados sobre la forma 3D */
+function sobreMacula(g,p,t,V){for(const[a,txt,x,y,tx,ty,al]of V.rot||[]){const P=V.px([(x-500)/350,(350-y)/350,0]),Q=V.px([(tx-500)/350,(350-ty)/350,0]);
+  rotulo(g,a,txt,P[0],P[1],cl(Q[0],40,960),cl(Q[1],36,664),al)}}
+function sobreFondo(g,p,t,V){for(const[a,txt,x,y,tx,ty,al]of V.rot||[]){const dx=x-500,dy=350-y,ro=Math.hypot(dx,dy)||1,th=Math.min(ro/305,1)*1.3614,k=.93*Math.sin(th)/ro;
+  const P=V.px([dx*k,dy*k,-.93*Math.cos(th)]);rotulo(g,a,txt,P[0],P[1],al==='left'?Math.min(tx,790):tx,ty,al)}}
+let gl=null,pr3=null,ul3={},esc3=1,uYaw=0,uPit=0,tDrag=0,ema=16,cuenta=0,tAnt=0;
+function ini3D(){
+  const c=$('gl');try{gl=c.getContext('webgl',{antialias:false,preserveDrawingBuffer:true,alpha:false})}catch(e){gl=null}
+  if(!gl)return;
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.warn('3D: '+gl.getShaderInfoLog(o));return null}return o};
+  const v=sh(gl.VERTEX_SHADER,VS3),f=sh(gl.FRAGMENT_SHADER,FS3);if(!v||!f){gl=null;return}
+  pr3=gl.createProgram();gl.attachShader(pr3,v);gl.attachShader(pr3,f);gl.linkProgram(pr3);
+  if(!gl.getProgramParameter(pr3,gl.LINK_STATUS)){console.warn('3D: '+gl.getProgramInfoLog(pr3));gl=null;return}
+  gl.useProgram(pr3);const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const la=gl.getAttribLocation(pr3,'a');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
+  for(const n of['uRes','uRo','uCam','uEye','uT','uTime'].concat(U3.map(x=>'u'+x)))ul3[n]=gl.getUniformLocation(pr3,n);
+  esc3=Math.min(devicePixelRatio||1,1.25);
+  const f2=sh(gl.FRAGMENT_SHADER,FS4);if(!f2)return;
+  const q=gl.createProgram();gl.attachShader(q,v);gl.attachShader(q,f2);gl.bindAttribLocation(q,la,'a');gl.linkProgram(q);
+  if(!gl.getProgramParameter(q,gl.LINK_STATUS)){console.warn('3D: '+gl.getProgramInfoLog(q));return}
+  pr4=q;for(const n of['uRes','uRo','uCam','uTex','uModo','uA','uB','uC'])ul4[n]=gl.getUniformLocation(q,n);
+  tex4=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex4);
+  for(const[k,x]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,x);
+}
+/* cámara, giro del ojo y desgarro para una escena y su estado */
+function vista3(e,p,t){
+  let yaw,pit,dist,tx,ty,tz=0,rz=0,rx=0,T=TT3;
+  if(e==='postura'){yaw=-.25+uYaw;pit=.12+uPit;dist=6.2;tx=.75;ty=0;rz=(1-p.frente)*-p.giro;rx=p.frente*-p.giro;
+    T=nz([lp(Math.cos(p.lug),.1,p.frente),lp(-Math.sin(p.lug),0,p.frente),lp(-.15,-1,p.frente)])}
+  else if(e==='macula'){yaw=-.3+uYaw+.05*Math.sin(t*.4);pit=.3+uPit+.02*Math.sin(t*.33);dist=4.8;tx=0;ty=.02;tz=-.35}
+  else if(e==='fondo'){yaw=-.2+uYaw+.06*Math.sin(t*.4);pit=.08+uPit+.03*Math.sin(t*.33);dist=4.9;tx=0;ty=0;tz=-.5}
+  else{yaw=-.42+p.cy+uYaw+.05*Math.sin(t*.4);pit=.2+p.cp+uPit+.02*Math.sin(t*.33);dist=5.0*(1-p.cz);tx=p.ctx;ty=p.cty}
+  const cp=Math.cos(pit),ro=[tx+dist*Math.sin(yaw)*cp,ty+dist*Math.sin(pit),tz+dist*Math.cos(yaw)*cp],f=nz([tx-ro[0],ty-ro[1],tz-ro[2]]);
+  const r=nz([-f[2],0,f[0]]),u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  const cz=Math.cos(rz),sz=Math.sin(rz),cx=Math.cos(rx),sx=Math.sin(rx);
+  const R=[[cz,-sz*cx,sz*sx],[sz,cz*cx,-cz*sx],[0,sx,cx]];               // ojo → mundo (Rz·Rx)
+  return{ro,r,u,f,R,T,
+    mundo:v=>[R[0][0]*v[0]+R[0][1]*v[1]+R[0][2]*v[2],R[1][0]*v[0]+R[1][1]*v[1]+R[1][2]*v[2],R[2][0]*v[0]+R[2][1]*v[1]+R[2][2]*v[2]],
+    px(w){const d=[w[0]-ro[0],w[1]-ro[1],w[2]-ro[2]],z=d[0]*f[0]+d[1]*f[1]+d[2]*f[2];return[500+(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/z*1.9*700,350-(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/z*1.9*700,z]},
+    ojo(v){return this.px(this.mundo(v))}}}
+function render3D(e,p,t,V){
+  if(e==='macula'||e==='fondo')return render4(e,p,t,V);
+  gl.useProgram(pr3);
+  const c=gl.canvas;gl.viewport(0,0,c.width,c.height);
+  gl.uniform2f(ul3.uRes,c.width,c.height);gl.uniform3fv(ul3.uRo,V.ro);gl.uniform1f(ul3.uTime,t);gl.uniform3fv(ul3.uT,V.T);
+  gl.uniformMatrix3fv(ul3.uCam,false,[V.r[0],V.r[1],V.r[2],V.u[0],V.u[1],V.u[2],V.f[0],V.f[1],V.f[2]]);
+  const R=V.R;gl.uniformMatrix3fv(ul3.uEye,false,[R[0][0],R[0][1],R[0][2],R[1][0],R[1][1],R[1][2],R[2][0],R[2][1],R[2][2]]);   // mundo → ojo (traspuesta)
+  const tear=e==='postura'?(p.etqP<1.5?cl(p.etqP):0):0;
+  const u=e==='postura'?{Desg:tear,GasF:p.gasP,Laser:tear}:
+    {Desp:p.desp,Desg:p.desgarro,Vit:p.vitreo,Gel:1-p.vitrex,Flot:p.flot*(1-p.vitrex),GasF:p.gas*.62,Hemov:p.hemov,Instr:p.instr,Aguja:p.aguja,Farm:p.farm,
+     Catar:p.catar,Faco:p.faco,SinC:p.sinCrist,Lio:p.lio,Cerc:p.cerclaje,Crio:p.crio,Laser:p.laser,Blef:p.blef};
+  for(const n of U3)gl.uniform1f(ul3['u'+n],u[n]||0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function rot3(g,a,txt,P,dx,dy){if(P[2]>0)rotulo(g,a,txt,P[0],P[1],P[0]+dx,P[1]+dy,dx>40?'left':dx<-40?'right':'center')}
+/* lo que se dibuja encima del 3D: rótulos, rayos de luz, medicamento, destellos */
+function sobreOjo(g,p,t,V){
+  g.lineCap='round';g.lineJoin='round';
+  if(p.luz>.01)for(const k of[-1,0,1]){const pts=parcial([[-2.5,k*.30,0],[-1.16,k*.30,0],[-.66,k*.17,0],[.885,0,0]].map(v=>V.ojo(v)),p.luz);
+    linea(g,pts,'#ffd23f',9,.35);g.setLineDash([16,14]);g.lineDashOffset=-t*70;linea(g,pts,'#f0a800',4,1);g.setLineDash([])}
+  if(p.gotas>.01){const b=V.ojo([-1.55,1.3,0]);g.globalAlpha=p.gotas;g.fillStyle='#fff';g.strokeStyle=K.gris;g.lineWidth=4;g.beginPath();g.roundRect(b[0]-30,b[1]-110,60,84,12);g.fill();g.stroke();
+    g.beginPath();g.moveTo(b[0]-12,b[1]-26);g.lineTo(b[0],b[1]+2);g.lineTo(b[0]+12,b[1]-26);g.closePath();g.fill();g.stroke();g.globalAlpha=1;
+    for(let i=0;i<3;i++){const u=(t*.6+i/3)%1,q=V.ojo([lp(-1.55,-1.2,u),lp(1.25,.12,u*u),0]);punto(g,q[0],q[1],10*(1-.3*u),K.far,p.gotas*(1-u*u*.8))}}
+  if(p.farm>.01){const s=[DN[0]*.5,DN[1]*.5,DN[2]*.5];for(let i=0;i<40;i++){const k=cl(p.farm*1.35-rn(i+5)*.35),h=i%3===0?[.8-rn(i)*.15,(rn(i+2)-.5)*.3,-.05-rn(i+9)*.2]:[-.3+rn(i)*.9,-.45+rn(i+50)*.9,-.05-rn(i+70)*.5];
+      const q=V.ojo([lp(s[0],h[0],k)+.02*Math.sin(t*1.7+i),lp(s[1],h[1],k)+.02*Math.cos(t*1.3+i*2),lp(s[2],h[2],k)]);punto(g,q[0],q[1],30/q[2],K.far,cl(p.farm*5)*.85)}}
+  if(p.dest>.01){const e=V.ojo([V.T[0]*.86,V.T[1]*.86,V.T[2]*.86]),z=.5+.5*Math.sin(t*9);g.globalAlpha=p.dest*z;g.strokeStyle='#f5b800';g.lineWidth=5;for(let i=0;i<8;i++){const a=i*PI/4;g.beginPath();g.moveTo(e[0]+10*Math.cos(a),e[1]+10*Math.sin(a));g.lineTo(e[0]+(24+8*z)*Math.cos(a),e[1]+(24+8*z)*Math.sin(a));g.stroke()}g.globalAlpha=1}
+  if(p.mac>.01){const e=V.ojo([.885,0,0]),z=(t*.7)%1;g.strokeStyle=K.far;g.lineWidth=5;g.globalAlpha=p.mac*(1-z);g.beginPath();g.arc(e[0],e[1],14+z*34,0,7);g.stroke();g.globalAlpha=p.mac;g.beginPath();g.arc(e[0],e[1],16,0,7);g.stroke();g.globalAlpha=1;
+    rot3(g,p.mac*(1-p.etq),'Mácula',e,150,-40)}
+  if(p.etq>.02){const a=p.etq;rot3(g,a,'Córnea',V.ojo([-1.14,.14,0]),-30,-190);rot3(g,a,'Cristalino',V.ojo([-.66,-.24,0]),-170,190);rot3(g,a,'Vítreo',V.ojo([-.05,-.1,-.3]),0,0);
+    rot3(g,a,'Retina',V.ojo([.42,.79,0]),150,-90);rot3(g,a,'Mácula',V.ojo([.885,0,0]),150,-30);rot3(g,a,'Nervio óptico',V.ojo([ND3[0]*1.4,ND3[1]*1.4,ND3[2]*1.4]),90,110)}
+}
+function sobrePostura(g,p,t,V){
+  g.lineCap='round';g.lineJoin='round';
+  const lvl=.875-1.75*p.gasP,tw=V.mundo([V.T[0]*.9,V.T[1]*.9,V.T[2]*.9]),e=V.px(tw),ok=p.gasP>.01&&tw[1]>lvl+.04,col=ok?'#1f8a4c':'#d9480f',z=(t*.8)%1,ar=cl(p.etqP);
+  if(p.gasP>.01){const zz=(t*.6)%1;linea(g,[[62,470],[62,300]],'#5f9bcd',6);relleno(g,[[46,306],[62,276],[78,306]],'#5f9bcd');punto(g,62,470-zz*150,7,'#fff',1-zz);punto(g,62,470-zz*150,7,'#5f9bcd',.5*(1-zz));
+    g.fillStyle='#5f9bcd';g.font='600 22px '+F;g.textAlign='center';g.textBaseline='middle';g.fillText('El gas',62,505);g.fillText('sube',62,531);
+    if(p.gasP>.3){const c=V.px([0,(lvl+.875)/2,-.3]);g.font='600 30px '+F;g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.8)';g.strokeText('Gas',c[0],c[1]);g.fillText('Gas',c[0],c[1])}}
+  g.strokeStyle=col;g.lineWidth=5;g.globalAlpha=(1-z)*ar;g.beginPath();g.arc(e[0],e[1],18+z*26,0,7);g.stroke();g.globalAlpha=ar;g.beginPath();g.arc(e[0],e[1],18,0,7);g.stroke();g.globalAlpha=1;
+  if(p.etqP>.02){const tx=(p.etqP>1.5?'Mácula':'Desgarro')+(p.gasP>.01?(ok?(p.etqP>1.5?': tapada':': tapado'):': sin tapar'):''),arriba=e[1]<350;
+    g.globalAlpha=cl(p.etqP);g.font='600 27px '+F;g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='rgba(255,255,255,.92)';const ty=cl(e[1]+(arriba?-52:52),26,674),tx0=cl(e[0],150,520);g.strokeText(tx,tx0,ty);g.fillStyle=col;g.fillText(tx,tx0,ty);g.globalAlpha=1}
+  g.save();g.translate(790,330);g.rotate(p.giro);g.scale(.85,.85);
+  g.fillStyle='#c7d3e0';g.beginPath();g.roundRect(-68,72,136,150,38);g.fill();g.fillStyle='#e9c7ab';g.fillRect(-20,48,40,34);
+  g.fillStyle='#f1d2b8';g.strokeStyle='#c9a98c';g.lineWidth=4;g.beginPath();g.arc(0,0,62,0,7);g.fill();g.stroke();
+  relleno(g,[[-58,-10],[-84,8],[-58,18]],'#f1d2b8',1-p.frente);punto(g,-34,-12,7,'#1d1d1f',1-p.frente);linea(g,[[-52,30],[-34,30]],'#a6765a',4,1-p.frente);
+  g.strokeStyle=K.far;g.lineWidth=4;g.globalAlpha=1-p.frente;g.beginPath();g.arc(-34,-12,14,0,7);g.stroke();
+  punto(g,-22,-10,7,'#1d1d1f',p.frente);punto(g,22,-10,7,'#1d1d1f',p.frente);g.globalAlpha=p.frente;g.strokeStyle='#a6765a';g.lineWidth=4;g.beginPath();g.arc(0,16,18,.3,PI-.3);g.stroke();
+  g.strokeStyle=K.far;g.beginPath();g.arc(22,-10,14,0,7);g.stroke();g.globalAlpha=1;g.restore();
+  linea(g,[[660,402],[985,402]],'#c7c7cc',8,Math.abs(Math.sin(p.giro)));
+}
+const SOBRE={ojo:sobreOjo,postura:sobrePostura,macula:sobreMacula,fondo:sobreFondo};
+const es3D=e=>!!gl&&!!SOBRE[e]&&(e==='ojo'||e==='postura'||!!pr4);
+/* dibuja una escena completa (3D o plana) y, si se pide, la vela de blanco para los fundidos */
+function pinta(e,p,t,velo){
+  g.setTransform(lienzo.width/W,0,0,lienzo.height/H,0,0);
+  if(es3D(e)){g.clearRect(0,0,W,H);const V=vista3(e,p,t);render3D(e,p,t,V);SOBRE[e](g,p,t,V);
+    if(tema&&performance.now()-tAbre<7000){g.globalAlpha=cl((7000-(performance.now()-tAbre))/1500)*.8;g.fillStyle=K.gris;g.font='500 20px '+F;g.textAlign='left';g.textBaseline='middle';g.fillText('Arrastre para girar',26,672);g.globalAlpha=1}}
+  else{g.fillStyle='#fff';g.fillRect(0,0,W,H);ESCENAS[e](g,p,t)}
+  if(velo>0){g.fillStyle='rgba(255,255,255,'+velo+')';g.fillRect(0,0,W,H)}
+}
+let tAbre=0;
+function cuadro(ahora){
+  rafId=requestAnimationFrame(cuadro);if(!tema)return;
+  const t=ahora/1000,k=cl((ahora-t0)/700);
+  if(!pt&&ahora-tDrag>3500){uYaw*=.94;uPit*=.94}
+  if(salida&&k<1){if(k<.5)pinta(salida.e,salida.p,t,k*2);else pinta(escHacia,actual(ahora),t,(1-k)*2)}
+  else{salida=null;pinta(escHacia,actual(ahora),t,0)}
+  // calidad adaptativa: baja la resolución del 3D si el dispositivo no llega y la sube si va sobrado
+  if(es3D(escHacia)&&tAnt&&ahora-tAnt<120){ema=ema*.9+(ahora-tAnt)*.1;if(++cuenta>24){cuenta=0;const tope=Math.min(devicePixelRatio||1,2);
+      if(ema>30&&esc3>.4){esc3=Math.max(.4,esc3*.82);medir()}else if(ema<19&&esc3<tope){esc3=Math.min(tope,esc3*1.12);medir()}}}
+  tAnt=ahora;
+}
+function medir(){
+  const c=$('lienzo-caja');if(!c.clientWidth)return;const w=Math.floor(Math.min(c.clientWidth,c.clientHeight*W/H,1180)),h=Math.floor(w*H/W),d=Math.min(devicePixelRatio||1,2.5);
+  for(const k of[lienzo,$('gl')]){k.style.width=w+'px';k.style.height=h+'px'}
+  const lw=Math.round(w*d),lh=Math.round(h*d);if(lienzo.width!==lw){lienzo.width=lw;lienzo.height=lh}
+  if(gl){const gw=Math.round(w*esc3),gh=Math.round(h*esc3);if(gl.canvas.width!==gw){gl.canvas.width=gw;gl.canvas.height=gh}}
+}
+function abrir(id,n){
+  tema=TEMAS.find(x=>x.id===id);if(!tema)return cerrar();
+  $('inicio').hidden=true;$('tema').hidden=false;$('t-tit').textContent=tema.n;document.title=tema.n+' · Retina explicada';
+  $('puntos').innerHTML=tema.pasos.map(()=>'<i></i>').join('');[...$('puntos').children].forEach((d,k)=>d.onclick=()=>irA(k));
+  hacia=null;escHacia=null;salida=null;uYaw=0;uPit=0;tAbre=performance.now();tAnt=0;medir();irA(cl(n||0,0,tema.pasos.length-1));
+  cancelAnimationFrame(rafId);rafId=requestAnimationFrame(cuadro);scrollTo(0,0);
+}
+function cerrar(){tema=null;cancelAnimationFrame(rafId);$('tema').hidden=true;$('inicio').hidden=false;document.title='Retina explicada';try{history.replaceState(null,'','#')}catch(e){}}
+const sig=()=>{if(!tema)return;paso<tema.pasos.length-1?irA(paso+1):cerrar()};
+const ant=()=>{if(tema&&paso>0)irA(paso-1)};
+
+/* ---------- portada ---------- */
+function mini(c,tm){const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth||300;c.width=Math.round(w*d);c.height=Math.round(w*.7*d);const h=c.getContext('2d');
+  const s=tm.pasos[tm.mini];
+  if(es3D(s.e)){setTimeout(()=>{const p=Object.assign(lleno(s.p),{cy:0,cp:0,cz:0,ctx:0,cty:0}),G=gl.canvas;G.width=420;G.height=294;render3D(s.e,p,2,vista3(s.e,p,2));h.drawImage(G,0,0,c.width,c.height)},80+c.dataset.i*45);return}
+  h.setTransform(c.width/W,0,0,c.height/H,0,0);let k=0;const t1=performance.now()+300+c.dataset.i*90;
+  const f=ahora=>{k=suave(cl((ahora-t1)/1600));const p=lleno(s.p),o={};for(const q of CLAVES)o[q]=p[q]*k;h.clearRect(0,0,W,H);ESCENAS[s.e](h,o,ahora/1000);if(!$('inicio').hidden)requestAnimationFrame(f);else c._parada=1};
+  c._arranca=()=>requestAnimationFrame(f);requestAnimationFrame(f)}
+function portada(){
+  const grupos=[...new Set(TEMAS.map(t=>t.g))];let i=0;
+  $('grupos').innerHTML=grupos.map(gr=>'<h2>'+gr+'</h2><div class="rejilla">'+TEMAS.filter(t=>t.g===gr).map(t=>'<button class="tarjeta" style="--i:'+(i++)+'" data-id="'+t.id+'"><canvas data-i="'+(i-1)+'"></canvas><b>'+t.n+'</b><span>'+t.r+'</span></button>').join('')+'</div>').join('');
+  document.querySelectorAll('.tarjeta').forEach(b=>{const tm=TEMAS.find(t=>t.id===b.dataset.id);tema=tm;mini(b.querySelector('canvas'),tm);b.onclick=()=>abrir(tm.id,0)});tema=null;
+}
+
+/* ---------- controles ---------- */
+$('b-sig').onclick=sig;$('b-ant').onclick=ant;$('b-inicio').onclick=()=>{cerrar();document.querySelectorAll('.tarjeta canvas').forEach(c=>{if(c._parada){c._parada=0;c._arranca()}})};
+$('b-rep').onclick=()=>irA(paso,true);
+let pt=null;
+const toque=x=>{const r=lienzo.getBoundingClientRect();(x-r.left)>r.width*.33?sig():ant()};
+lienzo.addEventListener('pointerdown',e=>{pt={x:e.clientX,y:e.clientY,mov:false,yw:uYaw,pc:uPit};try{lienzo.setPointerCapture(e.pointerId)}catch(_){}});
+lienzo.addEventListener('pointermove',e=>{if(!pt||!es3D(escHacia))return;const dx=e.clientX-pt.x,dy=e.clientY-pt.y;if(Math.abs(dx)+Math.abs(dy)>8)pt.mov=true;
+  if(pt.mov){uYaw=cl(pt.yw-dx*.006,-.85,.85);uPit=cl(pt.pc+dy*.005,-.45,.5);tDrag=performance.now()}});
+lienzo.addEventListener('pointerup',e=>{if(!pt)return;const q=pt,dx=e.clientX-q.x,dy=e.clientY-q.y;pt=null;
+  if(es3D(escHacia)){if(!q.mov)toque(e.clientX);return}
+  if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx))return;if(Math.abs(dx)>45)dx<0?sig():ant();else toque(e.clientX)});
+lienzo.addEventListener('pointercancel',()=>{pt=null});
+addEventListener('keydown',e=>{if(!tema)return;const k=e.key;if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();sig()}else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();ant()}
+  else if(k==='Escape'||k==='Home')$('b-inicio').click();else if(k==='r'||k==='R')irA(paso,true);else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}});
+addEventListener('resize',()=>{if(tema)medir()});addEventListener('orientationchange',()=>setTimeout(()=>tema&&medir(),250));
+function ruta(){const m=location.hash.match(/^#([a-z-]+)(?:\/(\d+))?$/);if(m&&TEMAS.some(t=>t.id===m[1]))abrir(m[1],(+m[2]||1)-1);else if(tema)cerrar()}
+ini3D();portada();ruta();addEventListener('hashchange',ruta);
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
