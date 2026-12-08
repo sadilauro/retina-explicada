@@ -1,6 +1,6 @@
 /* Retina explicada: guarda la app en el dispositivo para que funcione sin conexión.
    Al cambiar algún archivo, subir el número de VERSION para que los dispositivos se actualicen. */
-const VERSION = 'retina-3d-v2';
+const VERSION = 'retina-3d-v3';
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icono-180.png', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', e => {

@@ -267,7 +267,7 @@ function macula(g,p,t){
   if(p.agujero>.01){const w=p.agujero*64;relleno(g,[[500-w,yT(500-w)-4],[500+w,yT(500+w)-4],[500+w*.72,yF(500)+1],[500-w*.72,yF(500)+1]],K.vit);
     linea(g,[[500-w,yT(500-w)],[500-w*.72,yF(500)]],K.retB,5);linea(g,[[500+w,yT(500+w)],[500+w*.72,yF(500)]],K.retB,5)}
   // burbuja de gas apoyada sobre la mácula
-  if(p.gasM>.01){const pts=XS.map(x=>[x,yT(x)-10+(p.agujero>.02&&Math.abs(x-500)<p.agujero*64?10:0)]);relleno(g,[[0,0],[1000,0]].concat(pts.slice().reverse()),'#ffffff',.9*p.gasM);linea(g,pts,'#7fb3dd',6,p.gasM);
+  if(p.gasM>.01&&!ROT){const pts=XS.map(x=>[x,yT(x)-10+(p.agujero>.02&&Math.abs(x-500)<p.agujero*64?10:0)]);relleno(g,[[0,0],[1000,0]].concat(pts.slice().reverse()),'#ffffff',.9*p.gasM);linea(g,pts,'#7fb3dd',6,p.gasM);
     g.globalAlpha=p.gasM;g.font='600 30px '+F;g.fillStyle='#5f9bcd';g.textAlign='center';g.fillText('Burbuja de gas',500,80);g.globalAlpha=1}
   // medicamento que llega desde el vítreo
   if(p.farm>.01)for(let i=0;i<34;i++){const k=cl(p.farm*1.4-rn(i+5)*.4);punto(g,lp(280+rn(i)*440,370+rn(i+60)*260,k)+5*Math.sin(t*1.6+i),lp(30+rn(i+30)*90,yI(500)-140+rn(i+90)*190,k)+5*Math.cos(t*1.2+i),7,K.far,cl(p.farm*5)*.85)}
@@ -760,10 +760,15 @@ float cap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,
 vec3 bg(vec3 ro,vec3 rd){vec2 u=gl_FragCoord.xy/uRes;vec3 c=mix(vec3(.925,.945,.97),vec3(1.),smoothstep(-.1,.75,u.y));
   if(rd.y<-.001){float t=(-1.25-ro.y)/rd.y;vec3 g=ro+rd*t;vec2 w=g.xz+vec2(0.,.6);c*=1.-.2*exp(-dot(w,w)*.3);}return c;}
 float db(float x,float z){return uA.x*22.*(gs(length(vec2(x-330.,z)),26.)+gs(length(vec2(x-425.,z)),32.)+gs(length(vec2(x-515.,z)),24.)+gs(length(vec2(x-610.,z)),30.)+gs(length(vec2(x-700.,z)),27.)+gs(length(vec2(x-380.,z+130.)),30.)+gs(length(vec2(x-560.,z+150.)),28.)+gs(length(vec2(x-660.,z+110.)),24.)+gs(length(vec2(x-470.,z+250.)),30.));}
-float yTop(float x,float z){float r=length(vec2(x-500.,z));
+float ySurf(float x,float z){float r=length(vec2(x-500.,z));
   float yF=442.-db(x,z)-uA.y*62.*gs(r,170.);
   float y=yF-214.+62.*gs(r,95.)*(1.-.9*uA.z)*(1.-.6*uA.w)-uA.z*45.*gs(r,220.)+uA.w*11.*sin(x*.085+z*.035)*gs(r,250.)-uB.x*44.*gs(r,38.);
-  float w=uB.y*64.;if(w>.5)y=mix(y,yF,1.-smoothstep(.72*w,w,r));return y;}
+  return y;}
+float yTop(float x,float z){float r=length(vec2(x-500.,z)),y=ySurf(x,z),w=uB.y*64.;
+  if(w>.5)y=mix(y,442.-db(x,z)-uA.y*62.*gs(r,170.),1.-smoothstep(.72*w,w,r));return y;}
+float gasG(float x,float z){float r2=dot(vec2(x-500.,z),vec2(x-500.,z));
+  return min(ySurf(x,z)-6.,mix(-260.,ySurf(500.,0.)+34.,uC.y)-(1400.-sqrt(max(1960000.-r2,0.))));}
+float gY(vec3 p){return (350.-350.*p.y)-gasG(500.+350.*p.x,350.*p.z);}
 float fT(vec3 p){return (350.-350.*p.y)-yTop(500.+350.*p.x,350.*p.z);}
 float mapF(vec3 p){float r=length(p);float d=max(abs(r-.965)-.035,p.z+.2079);return min(d,max(cap(p,NDF*.98,NDF*1.55,.14),.97-r));}
 void main(){
@@ -775,8 +780,13 @@ void main(){
       vec3 p=ro+rd*t0;vec2 q=vec2(500.+350.*p.x,350.-350.*p.y);bool front=tn.z>=tn.x&&tn.z>=tn.y;
       if(fT(p)>0.){vec3 c=tx(clamp(q,vec2(2.),vec2(998.,698.)));col=front?c:c*(tn.x>tn.y?.78:.9);}
       else{
-        float dt=(tE-t0)/56.,t=t0;bool hit=false;
-        for(int i=0;i<56;i++){t+=dt;if(fT(ro+rd*t)>0.){hit=true;break;}}
+        float dt=(tE-t0)/64.,t=t0,tr=1.,ga=clamp(uC.y*3.,0.,1.);bool hit=false,gas=uC.y>.01,ing=gas&&gY(p)<0.;vec3 acc=vec3(0.);
+        if(ing){acc+=.17*ga*vec3(.80,.90,1.);tr*=1.-.17*ga;}
+        for(int i=0;i<64;i++){t+=dt;vec3 pp=ro+rd*t;if(fT(pp)>0.){hit=true;break;}
+          if(gas){bool g2=gY(pp)<0.;if(g2!=ing){float a0=t-dt,b0=t;for(int j=0;j<5;j++){float m=.5*(a0+b0);if((gY(ro+rd*m)<0.)==ing)a0=m;else b0=m;}
+            vec3 hg=ro+rd*b0;float gx=500.+350.*hg.x,gz=350.*hg.z;vec3 ng=normalize(vec3(gasG(gx+3.,gz)-gasG(gx-3.,gz),6.,gasG(gx,gz+3.)-gasG(gx,gz-3.)));if(dot(ng,rd)>0.)ng=-ng;
+            float fr=pow(1.-abs(dot(ng,rd)),3.),al=(.46+.45*fr)*ga;
+            acc+=tr*(al*vec3(.80,.90,1.)*(.8+.22*max(dot(ng,LK),0.))+ga*.75*pow(max(dot(reflect(rd,ng),LK),0.),60.));tr*=1.-al;ing=g2;}}}
         if(hit){float a=t-dt,b=t;for(int i=0;i<7;i++){float m=.5*(a+b);if(fT(ro+rd*m)>0.)b=m;else a=m;}
           vec3 h=ro+rd*b;float x=500.+350.*h.x,z=350.*h.z,r=length(vec2(x-500.,z));
           vec3 n=normalize(vec3(yTop(x+3.,z)-yTop(x-3.,z),6.,yTop(x,z+3.)-yTop(x,z-3.)));
@@ -789,7 +799,7 @@ void main(){
           c*=1.-.18*smoothstep(-900.,-1250.*.35*10.,z*10.);
           col=c;}
         else col=mix(col,VIT,.3);
-        col=mix(col,VIT,.1);
+        col=acc+tr*mix(col,VIT,.1);
         if(front){vec3 c=tx(q);float a=smoothstep(.05,.16,distance(c,VIT)),wh=smoothstep(.85,.97,min(c.r,min(c.g,c.b)));col=mix(col,c,a*(1.-.45*wh));}
       }
     }
@@ -820,7 +830,9 @@ function render4(e,p,t,V){
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 /* rótulos de la escena plana recolocados sobre la forma 3D */
-function sobreMacula(g,p,t,V){for(const[a,txt,x,y,tx,ty,al]of V.rot||[]){const P=V.px([(x-500)/350,(350-y)/350,0]),Q=V.px([(tx-500)/350,(350-ty)/350,0]);
+function sobreMacula(g,p,t,V){
+  if(p.gasM>.01){const P=V.px([0,.72,-.5]);g.globalAlpha=p.gasM;g.font='600 30px '+F;g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.85)';g.strokeText('Burbuja de gas',P[0],P[1]);g.fillStyle='#5f9bcd';g.fillText('Burbuja de gas',P[0],P[1]);g.globalAlpha=1}
+  for(const[a,txt,x,y,tx,ty,al]of V.rot||[]){const P=V.px([(x-500)/350,(350-y)/350,0]),Q=V.px([(tx-500)/350,(350-ty)/350,0]);
   rotulo(g,a,txt,P[0],P[1],cl(Q[0],40,960),cl(Q[1],36,664),al)}}
 function sobreFondo(g,p,t,V){for(const[a,txt,x,y,tx,ty,al]of V.rot||[]){const dx=x-500,dy=350-y,ro=Math.hypot(dx,dy)||1,th=Math.min(ro/305,1)*1.3614,k=.93*Math.sin(th)/ro;
   const P=V.px([dx*k,dy*k,-.93*Math.cos(th)]);rotulo(g,a,txt,P[0],P[1],al==='left'?Math.min(tx,790):tx,ty,al)}}
