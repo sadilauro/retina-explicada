@@ -15,7 +15,9 @@ etina-explicada`.
 - La **mácula** es ahora un bloque de tejido en 3D: el corte de siempre en la cara frontal y, detrás, la superficie de la retina con relieve (la fóvea, el agujero, la membrana, las drusas).
 - El **fondo de ojo** se ve como el interior curvo del ojo (un cuenco) con los vasos y las lesiones en relieve.
 
-**Siguen en 2D** (igual que antes): la rejilla de visión y el simulador de lentes, que representan lo que ve el paciente.
+**Lo que ve el paciente** (en 2D): la rejilla de visión, que además aparece en una tarjeta «Así lo ve usted» junto al corte de la mácula y cambia con cada lesión, y el simulador de lentes, que ahora es una sola escena al volante (carretera y cartel de lejos, salpicadero y navegador a distancia intermedia, móvil de cerca) con versión nocturna y halos.
+
+**Acabado del ojo**: iris con más detalle, músculos rectos (superior, inferior y lateral, esquemáticos) y la banda del cerclaje visible también por delante del corte, en transparencia. Los músculos se ocultan durante la crioterapia.
 
 Los textos y las cifras son los mismos de la versión plana. Lo que sigue es el manual común.
 
